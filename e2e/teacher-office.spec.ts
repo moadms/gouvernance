@@ -9,9 +9,9 @@ import { addUser, authenticatedContext, database, deleteTestUser } from "./helpe
 
 test("teacher imports Excel, saves timers, and runs an immutable private quiz", async ({ browser, baseURL, request }) => {
   if (!baseURL) throw new Error("Playwright baseURL is required.");
-  const teacher = addUser("Enseignante test Excel", "teacher");
-  const otherTeacher = addUser("Autre enseignante", "teacher");
-  const student = addUser("Amine Test", "student");
+  const teacher = await addUser("Enseignante test Excel", "teacher");
+  const otherTeacher = await addUser("Autre enseignante", "teacher");
+  const student = await addUser("Amine Test", "student");
   const contexts: BrowserContext[] = [];
   try {
     const owner = await authenticatedContext(browser, teacher.token, baseURL);
@@ -101,13 +101,13 @@ test("teacher imports Excel, saves timers, and runs an immutable private quiz", 
     expect(state.currentQuestion).not.toHaveProperty("explanation");
     expect(state.corrections).toEqual([]);
     expect((await learner.request.post("/api/live", { data: { action: "answer", code, questionId: state.currentQuestion.id, answers: imported.questions[0].correct } })).ok()).toBe(true);
-    database.prepare("UPDATE live_rooms SET question_started_at = ? WHERE code = ?").run(Date.now() - 8_000, code);
+    await database.run("UPDATE live_rooms SET question_started_at = ? WHERE code = ?", Date.now() - 8_000, code);
     expect((await owner.request.post("/api/live", { data: { action: "advance", code } })).ok()).toBe(true);
     const second = await (await learner.request.get(`/api/live?code=${code}`)).json();
     expect(second.room.questionSeconds).toBe(11);
     expect(second.currentQuestion.type).toBe("multiple");
     expect((await learner.request.post("/api/live", { data: { action: "answer", code, questionId: second.currentQuestion.id, answers: imported.questions[1].correct } })).ok()).toBe(true);
-    database.prepare("UPDATE live_rooms SET question_started_at = ? WHERE code = ?").run(Date.now() - 12_000, code);
+    await database.run("UPDATE live_rooms SET question_started_at = ? WHERE code = ?", Date.now() - 12_000, code);
     const late = await learner.request.post("/api/live", { data: { action: "answer", code, questionId: second.currentQuestion.id, answers: imported.questions[1].correct } });
     expect(late.status()).toBe(409);
     expect((await late.json()).error).toContain("écoulé");
@@ -119,22 +119,22 @@ test("teacher imports Excel, saves timers, and runs an immutable private quiz", 
     expect(finished.standings[0].points).toBeGreaterThanOrEqual(2000);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
-    [teacher, otherTeacher, student].forEach((user) => deleteTestUser(user.id));
+    await Promise.all([teacher, otherTeacher, student].map((user) => deleteTestUser(user.id)));
   }
 });
 
 test("new attempts are owned and idempotent while old quizzes and rooms retain their marking", async ({ browser, baseURL }) => {
   if (!baseURL) throw new Error("Playwright baseURL is required.");
-  const teacher = addUser("Enseignant versionnage", "teacher");
-  const first = addUser("Étudiant versionnage", "student");
-  const second = addUser("Autre étudiant", "student");
+  const teacher = await addUser("Enseignant versionnage", "teacher");
+  const first = await addUser("Étudiant versionnage", "student");
+  const second = await addUser("Autre étudiant", "student");
   const contexts: BrowserContext[] = [];
   try {
     const learner = await authenticatedContext(browser, first.token, baseURL);
     const outsider = await authenticatedContext(browser, second.token, baseURL);
     contexts.push(learner, outsider);
     const payload = await (await learner.request.get("/api/quizzes/final")).json();
-    const snapshot = database.prepare("SELECT questions_json FROM quiz_drafts WHERE id = ?").get(payload.attemptId) as { questions_json: string };
+    const snapshot = await database.get("SELECT questions_json FROM quiz_drafts WHERE id = ?", payload.attemptId) as { questions_json: string };
     const quiz = JSON.parse(snapshot.questions_json) as Question[];
     expect((await outsider.request.post("/api/quizzes/final", { data: { attemptId: payload.attemptId, edition: "v2", answers: {} } })).status()).toBe(409);
     const answers = Object.fromEntries(quiz.map((question) => [question.id, question.correct]));
@@ -155,10 +155,10 @@ test("new attempts are owned and idempotent while old quizzes and rooms retain t
     const roomId = randomUUID();
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const code = Array.from(randomBytes(6), (byte) => alphabet[byte % alphabet.length]).join("");
-    database.prepare("INSERT INTO live_rooms(id, code, teacher_id, state, questions_json, current_index, question_started_at, question_seconds, created_at) VALUES (?, ?, ?, 'active', ?, 10, ?, 25, ?)")
-      .run(roomId, code, teacher.id, JSON.stringify(legacy.map((question) => question.id)), Date.now(), new Date().toISOString());
-    database.prepare("INSERT INTO live_participants(id, room_id, user_id, joined_at) VALUES (?, ?, ?, ?)")
-      .run(randomUUID(), roomId, first.id, new Date().toISOString());
+    await database.run("INSERT INTO live_rooms(id, code, teacher_id, state, questions_json, current_index, question_started_at, question_seconds, created_at) VALUES (?, ?, ?, 'active', ?, 10, ?, 25, ?)",
+      roomId, code, teacher.id, JSON.stringify(legacy.map((question) => question.id)), Date.now(), new Date().toISOString());
+    await database.run("INSERT INTO live_participants(id, room_id, user_id, joined_at) VALUES (?, ?, ?, ?)",
+      randomUUID(), roomId, first.id, new Date().toISOString());
     const oldRoom = await (await learner.request.get(`/api/live?code=${code}`)).json();
     expect(oldRoom.currentQuestion.id).toBe("cloud-q1");
     expect(oldRoom.currentQuestion.options).toEqual(legacy[10].options);
@@ -166,6 +166,6 @@ test("new attempts are owned and idempotent while old quizzes and rooms retain t
     expect((await learner.request.post("/api/live", { data: { action: "answer", code, questionId: "cloud-q1", answers: legacy[10].correct } })).ok()).toBe(true);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
-    [teacher, first, second].forEach((user) => deleteTestUser(user.id));
+    await Promise.all([teacher, first, second].map((user) => deleteTestUser(user.id)));
   }
 });

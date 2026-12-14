@@ -8,6 +8,7 @@ import {
   SESSION_MAX_AGE_SECONDS,
 } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { isDuplicateKey } from "@/lib/database";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const signupSchema = z.object({
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
   try {
     await db.run("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'student', ?)", id, email.toLowerCase(), name, hashPassword(password), new Date().toISOString());
   } catch (error) {
-    if (error instanceof Error && error.message.includes("UNIQUE constraint failed")) {
+    if (isDuplicateKey(error)) {
       return NextResponse.json({ error: "Un compte utilise déjà cette adresse e-mail." }, { status: 409 });
     }
     throw error;

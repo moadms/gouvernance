@@ -1,17 +1,20 @@
 # Gouvernance Academy
 
-Plateforme pédagogique locale en français sur la gouvernance numérique : 14 parcours illustrés, exemples réels sourcés, simulations, jeux de décision, quiz privés et salles de quiz synchronisées.
+Plateforme pédagogique en français sur la gouvernance numérique : 14 parcours illustrés, exemples réels sourcés, simulations, jeux de décision, quiz privés et salles de quiz synchronisées. Les données (comptes, scores, salles) sont stockées dans **MySQL 8**, en local comme sur Vercel.
 
 ## Démarrer en local
 
-Prérequis : Node.js 24 et npm (versions vérifiées : Node 24.15.0, npm 11.12.1). Aucune base externe, aucun compte Docker et aucune clé secrète ne sont nécessaires.
+Prérequis : Node.js 24, npm et un serveur **MySQL 8** (par exemple celui de Laragon : démarre-le, puis crée la base). Aucune clé secrète n’est versionnée.
 
 ```powershell
+# Une seule fois : créer la base (Laragon : utilisateur root sans mot de passe)
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS gouvernance_academy CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+Copy-Item .env.example .env.local   # adapte DATABASE_URL si besoin
 npm ci
 npm run dev -- --hostname 127.0.0.1 --port 3210
 ```
 
-Ouvre <http://127.0.0.1:3210>. Sans variables Turso, les données restent dans le fichier SQLite existant `data\academy.sqlite`, ignoré par Git. Pour un parcours de production local :
+`.env.local` est ignoré par Git. Next.js le lit pour `dev`, `build` et `start`, et les scripts `npm run db:setup`, `teacher:create`, `db:import-sqlite` et `benchmark*` le lisent aussi. En local, le schéma (11 tables, `CREATE TABLE IF NOT EXISTS`) est vérifié au premier accès. Ouvre <http://127.0.0.1:3210>. Pour un parcours de production local :
 
 ```powershell
 npm run build
@@ -19,20 +22,36 @@ $env:PORT = "3210"
 npm run start
 ```
 
-## Déployer sur Vercel
+### Récupérer les anciennes données SQLite
 
-1. Dans [Turso](https://app.turso.tech/), crée une base **libSQL** pour la production, de préférence près de la région des fonctions Vercel. Copie son URL `libsql://…` et génère un **jeton de base** autorisant la lecture et l’écriture (y compris la création du schéma). Ne partage pas ce jeton et ne l’ajoute pas au dépôt.
-2. Dans **Vercel → projet `gouvernance` → Settings → Environment Variables**, ajoute `TURSO_DATABASE_URL` et `TURSO_AUTH_TOKEN` pour **Production**. Si tu utilises **Preview**, configure une autre base et son propre jeton pour cet environnement. Ne mets pas de variables `NEXT_PUBLIC_` et n’utilise pas `ACADEMY_DATA_DIR` sur Vercel.
-3. Relie le dépôt `moadms/gouvernance`, branche de production `main`, à la racine du dépôt. Choisis le preset **Next.js**, Node **24.x**, et laisse les commandes de build et le dossier de sortie du projet sans surcharge dans le tableau de bord. Publie la révision contenant `vercel.json` et `src/lib/database.ts`. À chaque build Vercel, `npm run db:setup -- --remote` initialise le schéma (sans effacer les lignes existantes) **avant** `npm run build`. Le build échoue si les variables sont absentes ou si la connexion ou la migration échoue.
-4. Ouvre l’URL de production. Vérifie l’inscription d’un compte de test, la validation d’un quiz, puis la déconnexion/reconnexion : le résultat doit toujours être visible dans **Mon profil**. Pour une erreur `500` après un build **Ready**, ouvre **Logs** du projet, filtre **Production**, recharge la page et lis l’exception de la requête ; les *Build Logs* seuls ne montrent pas cette erreur. Après modification des variables, redéploie **la révision corrigée**.
-
-**Le premier déploiement démarre avec une base vide.** Il ne copie ni les étudiants, ni leurs scores, ni le compte enseignant de ton ordinateur. Après le premier build réussi, pour créer l’enseignant sur la base de production, crée dans ce dossier un fichier privé `.env.turso` contenant les deux variables ci-dessus avec leurs vraies valeurs. Depuis PowerShell :
+Les versions précédentes stockaient tout dans `data\academy.sqlite`. Pour copier les comptes (dont l’enseignant, avec le même mot de passe), la progression, les résultats et les salles vers MySQL, sans modifier le fichier d’origine :
 
 ```powershell
-node --env-file=.env.turso --import tsx scripts/create-teacher.ts --remote
+npm run db:import-sqlite -- data\academy.sqlite
 ```
 
-Le script demande les identifiants du nouvel enseignant dans le terminal ; `--remote` interdit de créer le compte par erreur dans la base locale. Supprime ensuite le fichier `.env.turso` ou conserve-le dans un emplacement protégé. Ne téléverse jamais `data\academy.sqlite` ni un fichier `.env` sur GitHub.
+La commande est rejouable : les lignes déjà présentes sont ignorées. Les sessions ouvertes ne sont pas copiées ; chacun se reconnecte avec son mot de passe. Ferme le serveur qui utilisait encore le fichier SQLite avant l’import afin de copier un état complet.
+
+## Déployer sur Vercel
+
+Vercel n’a pas de disque persistant : la base doit être un **MySQL 8 accessible depuis Internet en TLS**, ouvert aux connexions des fonctions Vercel (les adresses IP de Vercel changent : une liste d’IP autorisées fixe ne convient pas). Cette version est validée sur MySQL 8.4 ; un service seulement « compatible MySQL » (TiDB, Vitess…) n’a pas été testé. Vérifie les prix et quotas du fournisseur choisi (par exemple, l’offre MySQL gratuite d’Aiven est retirée ; son offre Developer coûte 5 $/mois au moment de la rédaction).
+
+1. Crée une base MySQL 8 et un utilisateur dédié disposant des droits sur cette seule base (`CREATE`, `ALTER`, `INDEX`, `REFERENCES`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`). Les droits de création servent au build (`db:setup`). Choisis une région proche de celle des fonctions Vercel.
+2. Dans **Vercel → projet `gouvernance` → Settings → Environment Variables**, ajoute pour **Production** (et **Preview** avec une autre base) :
+   - `DATABASE_URL` = `mysql://utilisateur:motdepasse@hôte:3306/base` ; encode en `%XX` les caractères spéciaux du mot de passe (`@` → `%40`, `/` → `%2F`, `:` → `%3A`). Marque la variable **Sensitive**.
+   - Facultatif : `DATABASE_POOL_SIZE` (défaut 10, entre 1 et 50) ; `DATABASE_SSL_CA` si le fournisseur utilise sa propre autorité (certificat PEM, les retours à la ligne peuvent être écrits `\n`) ; `ssl-mode=DISABLED` ou `DATABASE_SSL=false` désactive TLS (déconseillé hors réseau privé).
+   Ne mets jamais ces valeurs dans le dépôt ni dans une variable `NEXT_PUBLIC_`.
+3. Relie le dépôt `moadms/gouvernance`, branche de production `main`, à la racine du dépôt. Choisis le preset **Next.js**, Node **24.x**, et laisse les commandes de build et le dossier de sortie du projet sans surcharge dans le tableau de bord. À chaque build, `vercel.json` exécute `npm run db:setup` (création idempotente des tables, sans effacer les lignes) **avant** `npm run build`. Le build échoue avec un message clair si `DATABASE_URL` manque ou si la connexion échoue.
+4. Ouvre l’URL de production. Vérifie l’inscription d’un compte de test, la validation d’un quiz, puis la déconnexion/reconnexion : le résultat doit toujours être visible dans **Mon profil**. Pour une erreur `500` après un build **Ready**, ouvre **Logs** du projet, filtre **Production**, recharge la page et lis l’exception de la requête ; les *Build Logs* seuls ne montrent pas cette erreur. Après modification des variables, redéploie **la révision corrigée**.
+
+**Le premier déploiement démarre avec une base vide.** Il ne copie ni les étudiants, ni leurs scores, ni le compte enseignant de ton ordinateur. Pour les y copier, ou pour créer l’enseignant, exécute les commandes suivantes depuis ton ordinateur avec `DATABASE_URL` pointant vers la base de production (saisis-la seulement dans ton terminal, par exemple `$env:DATABASE_URL = Read-Host "DATABASE_URL"`, puis ferme le terminal) :
+
+```powershell
+npm run db:import-sqlite -- data\academy.sqlite   # copier les données locales existantes
+npm run teacher:create                              # ou créer un nouvel enseignant
+```
+
+Ne téléverse jamais `data\academy.sqlite` ni un fichier `.env` sur GitHub.
 
 ### Créer un compte enseignant
 
@@ -100,10 +119,19 @@ npm run build
 
 ### Tests navigateur et classe de 100 étudiants
 
-Utilise **une base et un serveur séparés** pour ne pas interrompre une classe. Dans un premier terminal PowerShell à la racine du projet :
+Utilise **une base et un serveur séparés** pour ne pas interrompre une classe : les tests créent puis suppriment des comptes. Les tests Vitest d’intégration, les parcours Playwright et le benchmark live n’utilisent **jamais** ta base habituelle. Crée une base jetable dont le nom contient `test` (le benchmark refuse les autres, ainsi que les serveurs MySQL non locaux) :
 
 ```powershell
-$env:ACADEMY_DATA_DIR = Join-Path (Get-Location) "artifacts\office-validation-data"
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS gouvernance_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+$env:TEST_DATABASE_URL = "mysql://root@127.0.0.1:3306/gouvernance_test"
+npm test          # les tests d'intégration MySQL ne s'exécutent que si TEST_DATABASE_URL existe
+```
+
+Dans un premier terminal PowerShell à la racine du projet :
+
+```powershell
+$env:DATABASE_URL = "mysql://root@127.0.0.1:3306/gouvernance_test"
+$env:DATABASE_POOL_SIZE = "20"
 $env:ACADEMY_DIST_DIR = ".next-validation"
 npm run db:setup
 npm run build
@@ -112,24 +140,24 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-Dans un deuxième terminal, définis **le même dossier de données** :
+Dans un deuxième terminal, définis **la même base** :
 
 ```powershell
 $env:BASE_URL = "http://127.0.0.1:3211"
-$env:ACADEMY_DATA_DIR = Join-Path (Get-Location) "artifacts\office-validation-data"
+$env:DATABASE_URL = "mysql://root@127.0.0.1:3306/gouvernance_test"
 npm run test:e2e
 npm run benchmark:live
 ```
 
-Si Chromium Playwright manque, installe-le avec `npx playwright install chromium`. Les parcours navigateur couvrent inscription/cours/quiz, enseignant et deux étudiants en direct, noms, import Excel, permissions, chronomètres et préservation des anciennes tentatives/salles. Les captures du back-office sont enregistrées dans `artifacts\back-office-desktop.png` et `artifacts\back-office-mobile.png`.
+Si Chromium Playwright manque, installe-le avec `npx playwright install chromium`. Les parcours navigateur couvrent inscription/cours/quiz, enseignant et deux étudiants en direct, noms, import Excel, permissions, chronomètres, préservation des anciennes tentatives/salles et une salle de 102 arrivées simultanées qui n’en accepte que 100. Les captures du back-office sont enregistrées dans `artifacts\back-office-desktop.png` et `artifacts\back-office-mobile.png`.
 
 Pour cibler les nouveaux cours, utilise `npm run test:e2e -- e2e\illustrated-courses.spec.ts` avec le serveur et la base isolés ci-dessus. Ce parcours couvre les 14 cours, les SVG, la séparation réel/simulation, les schémas au clavier et sans JavaScript, les largeurs 375/768/1024/1440, le paysage et le texte agrandi dans les nouveaux blocs. Captures : `artifacts\cours-gouvernance-si-desktop.png`, `artifacts\cours-cloud-desktop.png`, `artifacts\cours-continuite-mobile.png`, `artifacts\cours-cas-reel.png` et `artifacts\cours-illustrations-galerie.png`.
 
-Le benchmark live refuse le port principal 3210, les hôtes distants et les bases hors d’un sous-dossier de `artifacts`. Il crée un enseignant et **100 sessions étudiantes distinctes**, les fait rejoindre une salle, interroger son état toutes les 1,8 secondes, répondre à deux questions (unique/multiple), puis vérifie les 200 réponses, les bonus, le classement et l’état final des 100 clients. Il ne mesure pas 100 inscriptions simultanées ni 100 navigateurs graphiques. Les fixtures sont supprimées à la fin. Durée maximale : 90 secondes ; concurrence maximale : 100 requêtes. Rapport : `artifacts\live-benchmark.json`.
+Le benchmark live refuse le port principal 3210, les hôtes distants et toute base MySQL qui n’est pas locale ou dont le nom ne contient ni `test` ni `bench`. Il crée un enseignant et **100 sessions étudiantes distinctes**, les fait rejoindre une salle, interroger son état toutes les 1,8 secondes, répondre à deux questions (unique/multiple), puis vérifie les 200 réponses, les bonus, le classement et l’état final des 100 clients. Il ne mesure pas 100 inscriptions simultanées ni 100 navigateurs graphiques. Les fixtures sont supprimées à la fin. Durée maximale : 90 secondes ; concurrence maximale : 100 requêtes. Rapport : `artifacts\live-benchmark.json`.
 
-Deux passages locaux obtenus sur Node 24.15.0, serveur de production isolé : **2 113 requêtes en environ 34,2 secondes par passage, zéro erreur HTTP**, médianes **37,97 à 176,78 ms**, p95 **383,66 à 681,48 ms**, p99 **515,02 à 925,54 ms** ; **200 réponses et 100 classements clients vérifiés à chaque passage**. Le JSON conserve le dernier passage. Ces chiffres décrivent cette machine et varient avec sa charge ; ce n’est pas une garantie de capacité en production. Ne lance pas cet essai en même temps qu’un build ou d’autres tests de charge.
+Passages locaux sur Node 24.15.0 et MySQL 8.4.3 sur la même machine, serveur de production isolé : **environ 2 130 requêtes en 36 secondes, zéro erreur HTTP, 200 réponses et 100 classements clients vérifiés**. Avec un pool de 10 connexions (défaut) : médiane 93,6 ms, p95 1 140 ms, p99 1 478 ms. Avec `DATABASE_POOL_SIZE=20` : médiane 29,1 ms, p95 391 ms, p99 521 ms. Un pool trop petit fait donc attendre les requêtes d’une classe entière ; augmente-le si le fournisseur autorise assez de connexions simultanées (compte environ le pool × le nombre d’instances de fonctions). Ces chiffres décrivent cette machine, sans latence réseau vers une base distante, et ne garantissent pas la capacité en production. Ne lance pas cet essai en même temps qu’un build ou d’autres tests de charge.
 
-L’ancien `npm run benchmark` teste seulement le tableau de bord pendant 15 secondes avec 100 connexions sur un seul compte. Il cible 3210 par défaut et ne valide pas le fonctionnement d’une classe ; ne le lance pas pendant une partie réelle.
+`npm run benchmark` teste seulement le tableau de bord pendant 15 secondes avec 100 connexions sur un seul compte et crée un utilisateur dans la base de `DATABASE_URL`. Il cible 3210 par défaut et ne valide pas le fonctionnement d’une classe ; ne le lance pas pendant une partie réelle ni sur la base de production.
 
 ## Références et précision
 
@@ -146,21 +174,11 @@ Les liens vers des sources externes sont des points de départ, pas des citation
 
 ## Limites de déploiement
 
-En mode fichier, utilise un hôte Node avec un disque persistant. Sur Vercel, les fonctions utilisent la même base libSQL distante en HTTPS pour les comptes, les sessions, les résultats et les salles. Aucune base n’est créée dans `/tmp`. Le transport des parties utilise un rafraîchissement HTTP, soit environ 56 actualisations par seconde pour 100 étudiants. La latence réseau et les quotas de requêtes/écritures de la base et des fonctions comptent : les chiffres locaux ne garantissent pas la capacité d’une classe en ligne.
+Les comptes, sessions, résultats et salles sont lus et écrits dans la base MySQL partagée par toutes les instances ; aucune donnée n’est écrite sur le disque des fonctions Vercel. Chaque instance ouvre au plus `DATABASE_POOL_SIZE` connexions (défaut 10), donc le nombre de connexions d’une classe est environ ce pool multiplié par le nombre d’instances actives : reste sous la limite du fournisseur. L’arrivée dans une salle verrouille la ligne de cette salle pour garantir la limite de 100 participants ; les réponses restent concurrentes. Le transport des parties utilise un rafraîchissement HTTP, soit environ 56 actualisations par seconde pour 100 étudiants. La latence réseau et les quotas de requêtes/connexions de la base et des fonctions comptent : les chiffres locaux ne garantissent pas la capacité d’une classe en ligne.
 
-`ACADEMY_DATA_DIR` permet de choisir le dossier SQLite et `ACADEMY_DIST_DIR` un build distinct (utiliser la même valeur pour `build` et `start`). N’écrase pas le build d’un serveur qui anime une partie. Pour une mise à jour pendant une salle active, garde ce serveur en fonctionnement et utilise un build séparé sur un autre port ; les migrations présentes sont additives et les salles historiques restent compatibles. Pour les nouvelles salles, enseignants et étudiants doivent tous utiliser l’URL de la nouvelle version.
+`ACADEMY_DIST_DIR` permet de choisir un build distinct (utiliser la même valeur pour `build` et `start`). N’écrase pas le build d’un serveur qui anime une partie.
 
-Le build de livraison des **cours illustrés avec mode sombre** est `.next-appearance`. Il peut être relancé, sans le reconstruire, avec :
+Les anciens builds `.next` (3210), `.next-office` (3212), `.next-lessons` (3213) et `.next-appearance` (3214) ont été construits avant la migration : ils lisent encore `data\academy.sqlite` tant qu’ils ne sont pas reconstruits, et ne partagent donc pas les données de MySQL. Pour passer à MySQL, termine les parties en cours, ferme ces serveurs, importe `data\academy.sqlite` (voir plus haut), puis reconstruis avec `npm run build` (ou `ACADEMY_DIST_DIR=.next-appearance`) et relance `npm run start`. Une version reconstruite n’utilise plus le fichier SQLite. `.next-validation` reste réservé aux essais.
 
-```powershell
-$env:ACADEMY_DATA_DIR = Join-Path (Get-Location) "data"
-$env:ACADEMY_DIST_DIR = ".next-appearance"
-npm run start -- --hostname 127.0.0.1 --port 3214
-```
-
-Ouvre <http://127.0.0.1:3214> avec ton compte habituel. Le back-office reste disponible sur <http://127.0.0.1:3214/back-office>. Ce serveur utilise la même base `data\academy.sqlite`, sans recréer les comptes.
-
-Les anciens builds `.next` (3210), `.next-office` (3212) et `.next-lessons` (3213) ne sont pas remplacés pendant une salle active. Utilise 3214 pour le mode sombre. `.next-validation` reste réservé aux essais.
-
-Avant d’accueillir une classe en production, vérifie les sauvegardes/restaurations, la supervision, les quotas, la politique de conservation et la charge sur l’infrastructure choisie.
+Avant d’accueillir une classe en production, vérifie les sauvegardes/restaurations de la base MySQL, la supervision, les quotas, la politique de conservation et la charge sur l’infrastructure choisie.
 "# gouvernance" 

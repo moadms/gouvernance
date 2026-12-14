@@ -23,7 +23,7 @@ test("all courses render their original image, terms, explorable diagram and sep
   const anonymous = await request.get("/cours/gouvernance-si", { maxRedirects: 0 });
   expect(anonymous.status()).toBe(307);
   expect(anonymous.headers().location).toContain("/connexion");
-  const student = addUser("Lectrice illustrations", "student");
+  const student = await addUser("Lectrice illustrations", "student");
   const context = await authenticatedContext(browser, student.token, baseURL);
   try {
     const page = await context.newPage();
@@ -93,14 +93,14 @@ test("all courses render their original image, terms, explorable diagram and sep
     try {
       await context.close();
     } finally {
-      deleteTestUser(student.id);
+      await deleteTestUser(student.id);
     }
   }
 });
 
 test("course diagrams work without JavaScript, at small sizes and with enlarged text", async ({ browser, baseURL }) => {
   if (!baseURL) throw new Error("Playwright baseURL is required.");
-  const student = addUser("Lecteur accessibilité", "student");
+  const student = await addUser("Lecteur accessibilité", "student");
   const authenticated = await authenticatedContext(browser, student.token, baseURL);
   const context = await browser.newContext({
     baseURL,
@@ -157,7 +157,7 @@ test("course diagrams work without JavaScript, at small sizes and with enlarged 
     try {
       await Promise.all([context.close(), authenticated.close()]);
     } finally {
-      deleteTestUser(student.id);
+      await deleteTestUser(student.id);
     }
   }
 });

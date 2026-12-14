@@ -1,24 +1,20 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { performance } from "node:perf_hooks";
+import { databaseOptions, openDatabase } from "../src/lib/database";
 import { quizTemplate } from "../src/lib/excel-quiz";
 import type { TeacherCatalog, TimedQuestion } from "../src/lib/quiz-settings";
 
 const baseUrl = process.env.BASE_URL;
-const dataDirectory = process.env.ACADEMY_DATA_DIR;
-assert(baseUrl && dataDirectory, "Définis BASE_URL et ACADEMY_DATA_DIR pour un serveur et une base de test séparés.");
+assert(baseUrl, "Définis BASE_URL et DATABASE_URL pour un serveur et une base MySQL de test séparés.");
 const target = new URL(baseUrl);
 assert(["127.0.0.1", "localhost", "[::1]"].includes(target.hostname) && target.protocol === "http:" && target.port && target.port !== "3210", "Le benchmark refuse le serveur principal 3210 et tout hôte distant.");
-assert(resolve(dataDirectory).startsWith(resolve("artifacts") + sep), "La base de test doit être dans un sous-dossier dédié de artifacts, jamais dans data.");
+const databaseTarget = databaseOptions();
+assert(["127.0.0.1", "localhost", "::1"].includes(String(databaseTarget.host)) && /(test|bench)/i.test(String(databaseTarget.database)), "DATABASE_URL doit viser une base MySQL locale dont le nom contient test ou bench, jamais celle d'une classe active.");
 
-const databasePath = resolve(dataDirectory, "academy.sqlite");
-assert(existsSync(databasePath), "Démarre le serveur de test pour initialiser sa base avant la mesure.");
-const db = new DatabaseSync(databasePath);
-db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+const db = await openDatabase({ migrate: true });
 const participantCount = 100;
 const pollingMs = 1800;
 const maximumRequests = 100;
@@ -81,13 +77,13 @@ function json(method: string, body: object): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }
 
-function fixture(name: string, role: "teacher" | "student") {
+async function fixture(name: string, role: "teacher" | "student") {
   const user = { id: randomUUID(), token: randomBytes(32).toString("base64url"), name };
   const now = new Date().toISOString();
-  db.prepare("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .run(user.id, `${user.id}@load-test.invalid`, name, "load-test-no-password-login", role, now);
-  db.prepare("INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-    .run(createHash("sha256").update(user.token).digest("hex"), user.id, new Date(Date.now() + 180_000).toISOString(), now);
+  await db.run("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    user.id, `${user.id}@load-test.invalid`, name, "load-test-no-password-login", role, now);
+  await db.run("INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+    createHash("sha256").update(user.token).digest("hex"), user.id, new Date(Date.now() + 180_000).toISOString(), now);
   users.push(user);
   return user;
 }
@@ -123,8 +119,9 @@ async function observeEveryone(state: string, index: number) {
 }
 
 try {
-  const teacher = fixture("Enseignant charge isolée", "teacher");
-  const students = Array.from({ length: participantCount }, (_, index) => fixture(`Test classe ${String(index + 1).padStart(3, "0")}`, "student"));
+  const teacher = await fixture("Enseignant charge isolée", "teacher");
+  const students: typeof users = [];
+  for (let index = 0; index < participantCount; index++) students.push(await fixture(`Test classe ${String(index + 1).padStart(3, "0")}`, "student"));
   const form = new FormData();
   form.set("title", "Mesure live isolée");
   form.set("file", new Blob([new Uint8Array(await quizTemplate())], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "charge.xlsx");
@@ -169,8 +166,7 @@ try {
   const expectedTotals = new Map<string, number>(students.map((student) => [student.id, 0]));
   for (const [index, question] of questions.entries()) {
     await observeEveryone("active", index);
-    const timing = db.prepare("SELECT question_started_at AS start, question_seconds AS seconds FROM live_rooms WHERE code = ?")
-      .get(code) as { start: number; seconds: number };
+    const timing = await db.get("SELECT question_started_at AS start, question_seconds AS seconds FROM live_rooms WHERE code = ?", code) as { start: number; seconds: number };
     assert.equal(timing.seconds, question.seconds);
     await forStudents(students, async (student, studentIndex) => {
       const correct = studentIndex % 5 !== 0;
@@ -178,12 +174,12 @@ try {
         ? [question.correct[0]]
         : [question.options.find((option) => !question.correct.includes(option.id))!.id];
       await api(student.token, "/api/live", "answer", json("POST", { action: "answer", code, questionId: question.id, answers }));
-      const stored = db.prepare(`
+      const stored = await db.get(`
         SELECT live_answers.points, live_answers.answered_at AS answeredAt
         FROM live_answers JOIN live_participants ON live_participants.id = live_answers.participant_id
         JOIN live_rooms ON live_rooms.id = live_participants.room_id
         WHERE live_participants.user_id = ? AND live_rooms.code = ? AND live_answers.question_id = ?
-      `).get(student.id, code, question.id) as { points: number; answeredAt: number };
+      `, student.id, code, question.id) as { points: number; answeredAt: number };
       const expected = correct ? 1000 + Math.round(500 * (timing.seconds * 1000 - (stored.answeredAt - timing.start)) / (timing.seconds * 1000)) : 0;
       assert.equal(stored.points, expected, "Le bonus doit correspondre à l'heure validée par le serveur.");
       expectedTotals.set(student.id, expectedTotals.get(student.id)! + expected);
@@ -224,21 +220,16 @@ try {
     passed = false;
     process.exitCode = 1;
   }
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  await db.write(async (tx) => {
     for (const user of users) {
-      db.prepare("DELETE FROM live_rooms WHERE teacher_id = ?").run(user.id);
-      db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
+      await tx.run("DELETE FROM live_rooms WHERE teacher_id = ?", user.id);
+      await tx.run("DELETE FROM users WHERE id = ?", user.id);
       for (const action of ["live", "live-read", "teacher-import", "teacher-settings"]) {
-        db.prepare("DELETE FROM rate_limits WHERE key = ?").run(createHash("sha256").update(`${action}:user:${user.id}`).digest("hex"));
+        await tx.run("DELETE FROM rate_limits WHERE bucket = ?", createHash("sha256").update(`${action}:user:${user.id}`).digest("hex"));
       }
     }
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-  db.close();
+  });
+  await db.close();
   const summarize = (values: number[]) => {
     const sorted = [...values].sort((a, b) => a - b);
     const percentile = (fraction: number) => Math.round((sorted[Math.max(0, Math.ceil(sorted.length * fraction) - 1)] ?? 0) * 100) / 100;

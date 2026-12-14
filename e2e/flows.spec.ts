@@ -54,15 +54,15 @@ test("signup, course decision game, and a private scored quiz", async ({ page })
     await page.getByRole("button", { name: "Me connecter" }).click();
     await expect(page.getByRole("link", { name: "Lina Test" })).toBeVisible();
   } finally {
-    database.prepare("DELETE FROM users WHERE email = ?").run(email);
+    await database.run("DELETE FROM users WHERE email = ?", email);
   }
 });
 
 test("teacher-controlled live room shows registered names in the lobby and podium", async ({ browser, baseURL, request }) => {
   if (!baseURL) throw new Error("Playwright baseURL is required.");
-  const teacher = addUser("Professeur de test", "teacher");
-  const firstStudent = addUser("Élise Benali", "student");
-  const secondStudent = addUser("Nora El Amrani", "student");
+  const teacher = await addUser("Professeur de test", "teacher");
+  const firstStudent = await addUser("Élise Benali", "student");
+  const secondStudent = await addUser("Nora El Amrani", "student");
   let teacherContext: BrowserContext | undefined;
   let firstContext: BrowserContext | undefined;
   let secondContext: BrowserContext | undefined;
@@ -105,14 +105,14 @@ test("teacher-controlled live room shows registered names in the lobby and podiu
     await teacherPage.screenshot({ path: "artifacts/live-names-desktop.png", fullPage: true });
 
     const longName = "Alexandrine".repeat(5);
-    database.prepare("UPDATE users SET name = ? WHERE id IN (?, ?)").run(longName, firstStudent.id, secondStudent.id);
+    await database.run("UPDATE users SET name = ? WHERE id IN (?, ?)", longName, firstStudent.id, secondStudent.id);
     await teacherPage.setViewportSize({ width: 375, height: 812 });
     await expect(teacherPage.locator(".participant-name")).toHaveText([longName, longName]);
     expect(await teacherPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     expect(await teacherPage.locator(".participant-chip").evaluateAll((chips) =>
       chips.some((chip) => chip.scrollWidth > chip.clientWidth))).toBe(false);
-    database.prepare("UPDATE users SET name = ? WHERE id = ?").run(firstStudent.name, firstStudent.id);
-    database.prepare("UPDATE users SET name = ? WHERE id = ?").run(secondStudent.name, secondStudent.id);
+    await database.run("UPDATE users SET name = ? WHERE id = ?", firstStudent.name, firstStudent.id);
+    await database.run("UPDATE users SET name = ? WHERE id = ?", secondStudent.name, secondStudent.id);
     await expect(teacherPage.locator(".participant-name")).toHaveText([firstStudent.name, secondStudent.name]);
     await teacherPage.screenshot({ path: "artifacts/live-names-mobile.png", fullPage: true });
     await teacherPage.setViewportSize({ width: 1280, height: 800 });
@@ -132,8 +132,7 @@ test("teacher-controlled live room shows registered names in the lobby and podiu
     expect(duplicateAnswer.status()).toBe(409);
 
     for (let question = 0; question < 14; question++) {
-      database.prepare("UPDATE live_rooms SET question_started_at = ? WHERE code = ?")
-        .run(Date.now() - 26_000, code);
+      await database.run("UPDATE live_rooms SET question_started_at = ? WHERE code = ?", Date.now() - 26_000, code);
       const advance = await teacherContext.request.post("/api/live", { data: { action: "advance", code } });
       expect(advance.ok()).toBe(true);
     }
@@ -153,7 +152,7 @@ test("teacher-controlled live room shows registered names in the lobby and podiu
     await teacherContext?.close();
     await firstContext?.close();
     await secondContext?.close();
-    database.prepare("DELETE FROM live_rooms WHERE teacher_id = ?").run(teacher.id);
-    database.prepare("DELETE FROM users WHERE id IN (?, ?, ?)").run(teacher.id, firstStudent.id, secondStudent.id);
+    await database.run("DELETE FROM live_rooms WHERE teacher_id = ?", teacher.id);
+    await database.run("DELETE FROM users WHERE id IN (?, ?, ?)", teacher.id, firstStudent.id, secondStudent.id);
   }
 });

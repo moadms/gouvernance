@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   distDir: process.env.ACADEMY_DIST_DIR || ".next",
   poweredByHeader: false,
+  serverExternalPackages: ["mysql2"],
   async headers() {
     return [
       {

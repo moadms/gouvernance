@@ -1,99 +1,113 @@
 import type { Queries } from "./database";
 
-const schema = `
-  CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY,
-    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    name TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'teacher')),
-    created_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
-  CREATE TABLE IF NOT EXISTS progress (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    theme_slug TEXT NOT NULL,
-    completed_at TEXT NOT NULL,
-    PRIMARY KEY (user_id, theme_slug)
-  );
-  CREATE TABLE IF NOT EXISTS attempts (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    quiz_key TEXT NOT NULL,
-    score INTEGER NOT NULL,
-    max_score INTEGER NOT NULL,
-    answers_json TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS attempts_user_created ON attempts(user_id, created_at DESC);
-  CREATE INDEX IF NOT EXISTS attempts_leaderboard ON attempts(quiz_key, score DESC, created_at ASC);
-  CREATE TABLE IF NOT EXISTS rate_limits (
-    key TEXT PRIMARY KEY,
-    window_start INTEGER NOT NULL,
-    count INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS live_rooms (
-    id TEXT PRIMARY KEY,
-    code TEXT NOT NULL UNIQUE,
-    teacher_id TEXT NOT NULL REFERENCES users(id),
-    state TEXT NOT NULL CHECK(state IN ('lobby', 'active', 'finished')),
-    questions_json TEXT NOT NULL,
-    current_index INTEGER NOT NULL DEFAULT -1,
-    question_started_at INTEGER,
-    question_seconds INTEGER NOT NULL DEFAULT 25,
-    created_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS live_participants (
-    id TEXT PRIMARY KEY,
-    room_id TEXT NOT NULL REFERENCES live_rooms(id) ON DELETE CASCADE,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    joined_at TEXT NOT NULL,
-    points INTEGER NOT NULL DEFAULT 0,
-    UNIQUE(room_id, user_id)
-  );
-  CREATE TABLE IF NOT EXISTS live_answers (
-    participant_id TEXT NOT NULL REFERENCES live_participants(id) ON DELETE CASCADE,
-    question_id TEXT NOT NULL,
-    answer_json TEXT NOT NULL,
-    points INTEGER NOT NULL DEFAULT 0,
-    answered_at INTEGER NOT NULL,
-    PRIMARY KEY(participant_id, question_id)
-  );
-  CREATE TABLE IF NOT EXISTS teacher_settings (
-    teacher_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    default_seconds INTEGER NOT NULL DEFAULT 25,
-    durations_json TEXT NOT NULL DEFAULT '{}'
-  );
-  CREATE TABLE IF NOT EXISTS teacher_quizzes (
-    id TEXT PRIMARY KEY,
-    teacher_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    questions_json TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS teacher_quizzes_owner ON teacher_quizzes(teacher_id, created_at DESC);
-  CREATE TABLE IF NOT EXISTS quiz_drafts (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    quiz_key TEXT NOT NULL,
-    questions_json TEXT NOT NULL,
-    expires_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS quiz_drafts_expiry ON quiz_drafts(expires_at);
-`;
+const table = (definition: string) => `${definition} ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
 
-export async function initializeSchema(tx: Queries) {
-  await tx.script(schema);
-  for (const table of ["live_rooms", "attempts"]) {
-    const columns = await tx.all(`PRAGMA table_info(${table})`);
-    if (!columns.some((column) => column.name === "questions_snapshot_json")) {
-      await tx.run(`ALTER TABLE ${table} ADD COLUMN questions_snapshot_json TEXT`);
-    }
-  }
+// Les e-mails sont uniques sans tenir compte de la casse grâce à la collation utf8mb4_unicode_ci.
+const statements = [
+  table(`CREATE TABLE IF NOT EXISTS users (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    email VARCHAR(254) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(16) NOT NULL DEFAULT 'student',
+    created_at VARCHAR(32) NOT NULL,
+    UNIQUE KEY users_email (email),
+    CONSTRAINT users_role CHECK (role IN ('student', 'teacher'))
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS sessions (
+    token_hash VARCHAR(64) NOT NULL PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    KEY sessions_expiry (expires_at),
+    CONSTRAINT sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS progress (
+    user_id VARCHAR(36) NOT NULL,
+    theme_slug VARCHAR(100) NOT NULL,
+    completed_at VARCHAR(32) NOT NULL,
+    PRIMARY KEY (user_id, theme_slug),
+    CONSTRAINT progress_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS attempts (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL,
+    quiz_key VARCHAR(100) NOT NULL,
+    score INT NOT NULL,
+    max_score INT NOT NULL,
+    answers_json MEDIUMTEXT NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    questions_snapshot_json MEDIUMTEXT NULL,
+    KEY attempts_user_created (user_id, created_at DESC),
+    KEY attempts_leaderboard (quiz_key, score DESC, created_at ASC),
+    CONSTRAINT attempts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS rate_limits (
+    bucket VARCHAR(64) NOT NULL PRIMARY KEY,
+    window_start BIGINT NOT NULL,
+    count INT NOT NULL
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS live_rooms (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    code VARCHAR(12) NOT NULL,
+    teacher_id VARCHAR(36) NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    questions_json MEDIUMTEXT NOT NULL,
+    current_index INT NOT NULL DEFAULT -1,
+    question_started_at BIGINT NULL,
+    question_seconds INT NOT NULL DEFAULT 25,
+    created_at VARCHAR(32) NOT NULL,
+    questions_snapshot_json MEDIUMTEXT NULL,
+    UNIQUE KEY live_rooms_code (code),
+    CONSTRAINT live_rooms_state CHECK (state IN ('lobby', 'active', 'finished')),
+    CONSTRAINT live_rooms_teacher FOREIGN KEY (teacher_id) REFERENCES users(id)
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS live_participants (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    room_id VARCHAR(36) NOT NULL,
+    user_id VARCHAR(36) NOT NULL,
+    joined_at VARCHAR(32) NOT NULL,
+    points INT NOT NULL DEFAULT 0,
+    UNIQUE KEY live_participants_member (room_id, user_id),
+    CONSTRAINT live_participants_room FOREIGN KEY (room_id) REFERENCES live_rooms(id) ON DELETE CASCADE,
+    CONSTRAINT live_participants_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS live_answers (
+    participant_id VARCHAR(36) NOT NULL,
+    question_id VARCHAR(255) NOT NULL,
+    answer_json TEXT NOT NULL,
+    points INT NOT NULL DEFAULT 0,
+    answered_at BIGINT NOT NULL,
+    PRIMARY KEY (participant_id, question_id),
+    KEY live_answers_question (question_id, participant_id),
+    CONSTRAINT live_answers_participant FOREIGN KEY (participant_id) REFERENCES live_participants(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS teacher_settings (
+    teacher_id VARCHAR(36) NOT NULL PRIMARY KEY,
+    default_seconds INT NOT NULL DEFAULT 25,
+    durations_json TEXT NULL,
+    CONSTRAINT teacher_settings_teacher FOREIGN KEY (teacher_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS teacher_quizzes (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    teacher_id VARCHAR(36) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    questions_json MEDIUMTEXT NOT NULL,
+    created_at VARCHAR(32) NOT NULL,
+    KEY teacher_quizzes_owner (teacher_id, created_at DESC),
+    CONSTRAINT teacher_quizzes_teacher FOREIGN KEY (teacher_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+  table(`CREATE TABLE IF NOT EXISTS quiz_drafts (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL,
+    quiz_key VARCHAR(100) NOT NULL,
+    questions_json MEDIUMTEXT NOT NULL,
+    expires_at VARCHAR(32) NOT NULL,
+    KEY quiz_drafts_expiry (expires_at),
+    CONSTRAINT quiz_drafts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`),
+];
+
+export async function initializeSchema(db: Queries) {
+  for (const statement of statements) await db.run(statement);
 }

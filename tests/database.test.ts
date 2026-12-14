@@ -1,47 +1,65 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, expect, it, vi } from "vitest";
-import { openDatabase } from "../src/lib/database";
+import { randomUUID } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { databaseOptions, isDuplicateKey, openDatabase } from "../src/lib/database";
 
-afterEach(() => vi.unstubAllEnvs());
+describe("configuration MySQL", () => {
+  it("refuse de démarrer sans DATABASE_URL, sans jamais retomber sur un fichier local", () => {
+    expect(() => databaseOptions({})).toThrow("DATABASE_URL");
+    expect(() => databaseOptions({ DATABASE_URL: "libsql://exemple.turso.io" })).toThrow("mysql://");
+    expect(() => databaseOptions({ DATABASE_URL: "mysql://root@localhost" })).toThrow("mysql://");
+  });
 
-it("refuse de remplacer la base Vercel par un fichier local si un secret manque", async () => {
-  const dir = join(tmpdir(), `academy-missing-${crypto.randomUUID()}`);
-  vi.stubEnv("VERCEL", "1");
-  vi.stubEnv("TURSO_DATABASE_URL", undefined);
-  vi.stubEnv("TURSO_AUTH_TOKEN", undefined);
-  vi.stubEnv("ACADEMY_DATA_DIR", dir);
-  await expect(openDatabase()).rejects.toThrow("TURSO_DATABASE_URL et TURSO_AUTH_TOKEN");
-  vi.stubEnv("TURSO_DATABASE_URL", "libsql://example.invalid");
-  await expect(openDatabase()).rejects.toThrow("TURSO_AUTH_TOKEN");
-  expect(existsSync(dir)).toBe(false);
+  it("chiffre toute base distante, accepte les mots de passe encodés et laisse le local en clair", () => {
+    const remote = databaseOptions({ DATABASE_URL: "mysql://cours:p%40ss%2Fmot@db.exemple.test:3307/academy" });
+    expect(remote).toMatchObject({ host: "db.exemple.test", port: 3307, user: "cours", password: "p@ss/mot", database: "academy" });
+    expect(remote.ssl).toMatchObject({ rejectUnauthorized: true, minVersion: "TLSv1.2" });
+    expect(databaseOptions({ DATABASE_URL: "mysql://root@127.0.0.1/academy" })).toMatchObject({ port: 3306, ssl: undefined });
+    expect(databaseOptions({ DATABASE_URL: "mysql://u:p@db.exemple.test/academy?ssl-mode=DISABLED" }).ssl).toBeUndefined();
+    expect(() => databaseOptions({ DATABASE_URL: "mysql://u:p@db.exemple.test/academy?multipleStatements=true" })).toThrow("ssl-mode");
+    expect(() => databaseOptions({ DATABASE_URL: "mysql://u:p@db.exemple.test/academy", DATABASE_POOL_SIZE: "0" })).toThrow("DATABASE_POOL_SIZE");
+  });
 });
 
-it("conserve les données après réouverture et annule une écriture partiellement échouée", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "academy-persistence-"));
-  vi.stubEnv("VERCEL", undefined);
-  vi.stubEnv("TURSO_DATABASE_URL", undefined);
-  vi.stubEnv("TURSO_AUTH_TOKEN", undefined);
-  vi.stubEnv("ACADEMY_DATA_DIR", dir);
-  try {
-    const first = await openDatabase();
+// Ces tests ont besoin d'un vrai serveur : TEST_DATABASE_URL doit viser une base MySQL jetable.
+describe.skipIf(!process.env.TEST_DATABASE_URL)("MySQL de test", () => {
+  it("annule une écriture partiellement échouée, garde les données après réouverture et signale les doublons", async () => {
+    vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
+    const bucket = randomUUID();
+    const first = await openDatabase({ migrate: true });
     try {
-      await first.run("INSERT INTO rate_limits VALUES ('classe', 0, 1)");
-      await expect(first.write(async (tx) => {
-        await tx.run("UPDATE rate_limits SET count = 2 WHERE key = 'classe'");
-        await tx.run("INSERT INTO rate_limits VALUES ('classe', 0, 3)");
-      })).rejects.toThrow(/UNIQUE/);
+      await first.run("INSERT INTO rate_limits(bucket, window_start, count) VALUES (?, 0, 1)", bucket);
+      const failure = await first.write(async (tx) => {
+        await tx.run("UPDATE rate_limits SET count = 2 WHERE bucket = ?", bucket);
+        await tx.run("INSERT INTO rate_limits(bucket, window_start, count) VALUES (?, 0, 3)", bucket);
+      }).catch((error: unknown) => error);
+      expect(isDuplicateKey(failure)).toBe(true);
     } finally {
-      first.close();
+      await first.close();
     }
     const second = await openDatabase();
     try {
-      expect(await second.get("SELECT count FROM rate_limits WHERE key = 'classe'")).toMatchObject({ count: 1 });
+      expect(await second.get("SELECT count FROM rate_limits WHERE bucket = ?", bucket)).toMatchObject({ count: 1 });
+      await second.run("DELETE FROM rate_limits WHERE bucket = ?", bucket);
     } finally {
-      second.close();
+      await second.close();
     }
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
+    vi.unstubAllEnvs();
+  });
+
+  it("considère deux e-mails qui ne diffèrent que par la casse comme le même compte", async () => {
+    vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
+    const db = await openDatabase({ migrate: true });
+    const email = `Casse-${randomUUID()}@exemple.test`;
+    const insert = (id: string, address: string) => db.run("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, 'Test', 'x', 'student', ?)", id, address, new Date().toISOString());
+    const id = randomUUID();
+    try {
+      await insert(id, email);
+      expect(isDuplicateKey(await insert(randomUUID(), email.toLowerCase()).catch((error: unknown) => error))).toBe(true);
+      expect(await db.get("SELECT id FROM users WHERE email = ?", email.toLowerCase())).toMatchObject({ id });
+    } finally {
+      await db.run("DELETE FROM users WHERE id = ?", id);
+      await db.close();
+      vi.unstubAllEnvs();
+    }
+  });
 });

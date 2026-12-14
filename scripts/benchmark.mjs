@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
 import autocannon from "autocannon";
+import { openDatabase } from "../src/lib/database.ts";
 
 const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:3210";
 const runSeconds = 15;
@@ -8,15 +8,15 @@ const concurrency = 100;
 const userId = randomUUID();
 const email = `benchmark-${userId}@example.invalid`;
 const token = randomUUID() + randomUUID();
-const database = new DatabaseSync(new URL("../data/academy.sqlite", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
+const database = await openDatabase({ migrate: true });
 
-database.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-database.prepare(`
+const now = new Date().toISOString();
+await database.run(`
   INSERT INTO users(id, email, name, password_hash, role, created_at)
   VALUES (?, ?, 'Utilisateur de test', 'benchmark-only-no-password', 'student', ?)
-`).run(userId, email, new Date().toISOString());
-database.prepare("INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-  .run(createHash("sha256").update(token).digest("hex"), userId, new Date(Date.now() + 60_000).toISOString(), new Date().toISOString());
+`, userId, email, now);
+await database.run("INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+  createHash("sha256").update(token).digest("hex"), userId, new Date(Date.now() + 60_000).toISOString(), now);
 
 try {
   const warmup = await fetch(`${baseUrl}/api/dashboard`, { headers: { Cookie: `academy_session=${token}` } });
@@ -46,7 +46,7 @@ try {
   console.log(JSON.stringify(output, null, 2));
   if (result.errors || result.timeouts || result.non2xx) process.exitCode = 1;
 } finally {
-  database.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
-  database.prepare("DELETE FROM users WHERE id = ?").run(userId);
-  database.close();
+  await database.run("DELETE FROM sessions WHERE user_id = ?", userId);
+  await database.run("DELETE FROM users WHERE id = ?", userId);
+  await database.close();
 }

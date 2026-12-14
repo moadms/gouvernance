@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { isDuplicateKey } from "@/lib/database";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { publicQuestion } from "@/lib/quiz";
 import { roomQuestions } from "@/lib/live-questions";
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
         await db.run("INSERT INTO live_rooms(id, code, teacher_id, state, questions_json, created_at, questions_snapshot_json, question_seconds) VALUES (?, ?, ?, 'lobby', ?, ?, ?, ?)", randomUUID(), code, user.id, JSON.stringify(ids), new Date().toISOString(), JSON.stringify(questions), questions[0].seconds);
         return NextResponse.json({ code }, { status: 201 });
       } catch (error) {
-        if (!(error instanceof Error && error.message.includes("UNIQUE constraint failed"))) throw error;
+        if (!isDuplicateKey(error)) throw error;
       }
     }
     throw new Error("Impossible de générer un code de salle unique.");
@@ -125,13 +126,15 @@ export async function POST(request: NextRequest) {
   if (input.action === "join") {
     if (user.role !== "student") return NextResponse.json({ error: "Cette action est réservée aux comptes étudiants." }, { status: 403 });
     if (room.state !== "lobby") return NextResponse.json({ error: "Cette partie a déjà commencé ou est terminée." }, { status: 409 });
-    const joined = await db.run(`
-      INSERT INTO live_participants(id, room_id, user_id, joined_at)
-      SELECT ?, id, ?, ? FROM live_rooms WHERE id = ? AND state = 'lobby'
-        AND (SELECT COUNT(*) FROM live_participants WHERE room_id = live_rooms.id) < 100
-      ON CONFLICT(room_id, user_id) DO NOTHING
-    `, randomUUID(), user.id, new Date().toISOString(), room.id);
-    if (!joined.rowsAffected && !await db.get("SELECT id FROM live_participants WHERE room_id = ? AND user_id = ?", room.id, user.id)) {
+    const outcome = await db.write(async (tx) => {
+      // Le verrou sur la salle sérialise les arrivées : la limite de 100 ne peut pas être dépassée.
+      if (!await tx.get("SELECT id FROM live_rooms WHERE id = ? AND state = 'lobby' FOR UPDATE", room.id)) return "closed";
+      if (await tx.get("SELECT id FROM live_participants WHERE room_id = ? AND user_id = ?", room.id, user.id)) return "joined";
+      if ((await tx.get("SELECT COUNT(*) AS count FROM live_participants WHERE room_id = ?", room.id) as { count: number }).count >= 100) return "full";
+      await tx.run("INSERT INTO live_participants(id, room_id, user_id, joined_at) VALUES (?, ?, ?, ?)", randomUUID(), room.id, user.id, new Date().toISOString());
+      return "joined";
+    });
+    if (outcome !== "joined") {
       return NextResponse.json({ error: "La salle est complète (100 participants) ou la partie a déjà commencé." }, { status: 409 });
     }
     return NextResponse.json({ joined: true, code });
@@ -170,7 +173,7 @@ export async function POST(request: NextRequest) {
       });
       if (!accepted) return NextResponse.json({ error: "La question a changé. Actualise la salle." }, { status: 409 });
     } catch (error) {
-      if (error instanceof Error && error.message.includes("UNIQUE constraint failed")) {
+      if (isDuplicateKey(error)) {
         return NextResponse.json({ error: "Ta réponse est déjà enregistrée." }, { status: 409 });
       }
       throw error;

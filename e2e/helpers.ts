@@ -1,22 +1,27 @@
 import { createHash, randomBytes, randomUUID, scryptSync } from "node:crypto";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import type { Browser } from "@playwright/test";
+import { openDatabase, type Queries } from "../src/lib/database";
 
-export const database = new DatabaseSync(join(process.env.ACADEMY_DATA_DIR || "data", "academy.sqlite"));
-database.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+// Les tests lisent DATABASE_URL : utiliser une base MySQL de test, jamais celle d'une classe active.
+let connection: ReturnType<typeof openDatabase> | undefined;
+const open = () => connection ??= openDatabase({ migrate: true });
+export const database: Queries = {
+  run: async (sql, ...args) => (await open()).run(sql, ...args),
+  all: async (sql, ...args) => (await open()).all(sql, ...args),
+  get: async (sql, ...args) => (await open()).get(sql, ...args),
+};
 
-export function addUser(name: string, role: "student" | "teacher") {
+export async function addUser(name: string, role: "student" | "teacher") {
   const id = randomUUID();
   const email = `${id}@example.invalid`;
   const token = randomBytes(32).toString("base64url");
   const salt = randomBytes(16);
   const passwordHash = `scrypt$${salt.toString("hex")}$${scryptSync("temporary-e2e-password", salt, 64).toString("hex")}`;
   const now = new Date().toISOString();
-  database.prepare("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .run(id, email, name, passwordHash, role, now);
-  database.prepare("INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-    .run(createHash("sha256").update(token).digest("hex"), id, new Date(Date.now() + 900_000).toISOString(), now);
+  await database.run("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    id, email, name, passwordHash, role, now);
+  await database.run("INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+    createHash("sha256").update(token).digest("hex"), id, new Date(Date.now() + 900_000).toISOString(), now);
   return { id, name, email, token };
 }
 
@@ -33,11 +38,10 @@ export async function authenticatedContext(browser: Browser, token: string, base
   });
 }
 
-export function deleteTestUser(id: string) {
-  database.prepare("DELETE FROM live_rooms WHERE teacher_id = ?").run(id);
-  database.prepare("DELETE FROM users WHERE id = ?").run(id);
+export async function deleteTestUser(id: string) {
+  await database.run("DELETE FROM live_rooms WHERE teacher_id = ?", id);
+  await database.run("DELETE FROM users WHERE id = ?", id);
   for (const action of ["live", "live-read", "quiz-read", "quiz-submit", "teacher-import", "teacher-settings"]) {
-    database.prepare("DELETE FROM rate_limits WHERE key = ?")
-      .run(createHash("sha256").update(`${action}:user:${id}`).digest("hex"));
+    await database.run("DELETE FROM rate_limits WHERE bucket = ?", createHash("sha256").update(`${action}:user:${id}`).digest("hex"));
   }
 }

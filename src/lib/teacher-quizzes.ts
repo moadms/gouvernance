@@ -10,7 +10,7 @@ import {
 
 export async function teacherCatalog(teacherId: string): Promise<TeacherCatalog> {
   const db = await getDb();
-  const settings = await db.get("SELECT default_seconds AS seconds, durations_json AS durations FROM teacher_settings WHERE teacher_id = ?", teacherId) as { seconds: number; durations: string } | undefined;
+  const settings = await db.get("SELECT default_seconds AS seconds, durations_json AS durations FROM teacher_settings WHERE teacher_id = ?", teacherId) as { seconds: number; durations: string | null } | undefined;
   const defaultSeconds = settings?.seconds ?? DEFAULT_SECONDS;
   const durations = JSON.parse(settings?.durations ?? "{}") as Record<string, number>;
   const imported = await db.all("SELECT id, title, questions_json AS questions FROM teacher_quizzes WHERE teacher_id = ? ORDER BY created_at DESC, id", teacherId) as { id: string; title: string; questions: string }[];
@@ -47,8 +47,8 @@ export async function saveQuizTimers(teacherId: string, quizId: string, defaultS
   await db.write(async (tx) => {
     await tx.run(`
       INSERT INTO teacher_settings(teacher_id, default_seconds) VALUES (?, ?)
-      ON CONFLICT(teacher_id) DO UPDATE SET default_seconds = excluded.default_seconds
-    `, teacherId, defaultSeconds);
+      ON DUPLICATE KEY UPDATE default_seconds = ?
+    `, teacherId, defaultSeconds, defaultSeconds);
     if (quizId === "builtin") {
       await tx.run("UPDATE teacher_settings SET durations_json = ? WHERE teacher_id = ?", JSON.stringify(durations), teacherId);
     } else {

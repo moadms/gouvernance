@@ -71,7 +71,7 @@ test("appearance follows the OS, can be overridden and survives reload before hy
 test("responsive navigation, illustrations, quiz and teacher tools work in both appearances", async ({ browser, baseURL }) => {
   test.setTimeout(150_000);
   if (!baseURL) throw new Error("Playwright baseURL is required.");
-  const teacher = addUser("Louise".repeat(8), "teacher");
+  const teacher = await addUser("Louise".repeat(8), "teacher");
   const context = await authenticatedContext(browser, teacher.token, baseURL);
   try {
     const page = await context.newPage();
@@ -133,6 +133,6 @@ test("responsive navigation, illustrations, quiz and teacher tools work in both 
     await expect(sidebar).toBeHidden();
     await expect(picker).toHaveValue("dark");
   } finally {
-    try { await context.close(); } finally { deleteTestUser(teacher.id); }
+    try { await context.close(); } finally { await deleteTestUser(teacher.id); }
   }
 });

@@ -10,13 +10,17 @@ export async function checkRateLimit(request: NextRequest, action: string, limit
   const key = createHash("sha256").update(`${action}:${userId ? `user:${userId}` : `ip:${address}`}`).digest("hex");
   const now = Date.now();
   const db = await getDb();
-  const row = await db.get(`
-    INSERT INTO rate_limits(key, window_start, count) VALUES (?, ?, 1)
-    ON CONFLICT(key) DO UPDATE SET
-      count = CASE WHEN window_start <= ? THEN 1 ELSE count + 1 END,
-      window_start = CASE WHEN window_start <= ? THEN excluded.window_start ELSE window_start END
-    RETURNING count
-  `, key, now, now - windowMs, now - windowMs) as { count: number };
-  if (row.count % 100 === 0) await db.run("DELETE FROM rate_limits WHERE window_start < ?", now - 3_600_000);
-  return row.count <= limit;
+  // LAST_INSERT_ID(expr) mémorise le compteur sur cette connexion : lecture exacte, sans transaction.
+  // MySQL évalue les affectations de gauche à droite : count lit l'ancienne fenêtre, puis window_start.
+  const count = await db.session(async (connection) => {
+    await connection.run(`
+      INSERT INTO rate_limits(bucket, window_start, count) VALUES (?, ?, LAST_INSERT_ID(1))
+      ON DUPLICATE KEY UPDATE
+        count = LAST_INSERT_ID(IF(window_start <= ?, 1, count + 1)),
+        window_start = IF(window_start <= ?, ?, window_start)
+    `, key, now, now - windowMs, now - windowMs, now);
+    return Number((await connection.get("SELECT LAST_INSERT_ID() AS count") as { count: number }).count);
+  });
+  if (count % 100 === 0) await db.run("DELETE FROM rate_limits WHERE window_start < ?", now - 3_600_000);
+  return count <= limit;
 }

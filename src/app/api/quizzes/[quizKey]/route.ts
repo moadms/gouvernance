@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser, publicUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { isDuplicateKey, type Queries } from "@/lib/database";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { explainResults, makeLegacyQuiz, makeQuiz, publicQuestion, scoreAnswers } from "@/lib/quiz";
 import { isThemeSlug } from "@/content/themes";
@@ -57,20 +58,23 @@ export async function POST(request: NextRequest, context: QuizRouteContext) {
   const { attemptId, answers } = parsed.data;
 
   const db = await getDb();
+  const savedAttempt = async (query: Pick<Queries, "get">) => {
+    const previous = await query.get("SELECT score, max_score, answers_json, created_at, questions_snapshot_json FROM attempts WHERE id = ? AND user_id = ? AND quiz_key = ?", attemptId, user.id, quiz.key) as { score: number; max_score: number; answers_json: string; created_at: string; questions_snapshot_json: string | null } | undefined;
+    if (!previous) return null;
+    const previousAnswers = JSON.parse(previous.answers_json) as Record<string, string[]>;
+    return NextResponse.json({
+      score: previous.score,
+      maxScore: previous.max_score,
+      results: explainResults(previous.questions_snapshot_json ? JSON.parse(previous.questions_snapshot_json) as Question[] : makeLegacyQuiz(quiz.key), previousAnswers),
+      createdAt: previous.created_at,
+      user: publicUser(user),
+      duplicate: true,
+    });
+  };
   try {
     return await db.write(async (tx) => {
-      const previous = await tx.get("SELECT score, max_score, answers_json, created_at, questions_snapshot_json FROM attempts WHERE id = ? AND user_id = ? AND quiz_key = ?", attemptId, user.id, quiz.key) as { score: number; max_score: number; answers_json: string; created_at: string; questions_snapshot_json: string | null } | undefined;
-      if (previous) {
-        const previousAnswers = JSON.parse(previous.answers_json) as Record<string, string[]>;
-        return NextResponse.json({
-          score: previous.score,
-          maxScore: previous.max_score,
-          results: explainResults(previous.questions_snapshot_json ? JSON.parse(previous.questions_snapshot_json) as Question[] : makeLegacyQuiz(quiz.key), previousAnswers),
-          createdAt: previous.created_at,
-          user: publicUser(user),
-          duplicate: true,
-        });
-      }
+      const duplicate = await savedAttempt(tx);
+      if (duplicate) return duplicate;
 
       const draft = await tx.get("SELECT questions_json FROM quiz_drafts WHERE id = ? AND user_id = ? AND quiz_key = ? AND expires_at > ?", attemptId, user.id, quiz.key, new Date().toISOString()) as { questions_json: string } | undefined;
       if (!draft && (parsed.data.edition === "v2" || await tx.get("SELECT 1 FROM quiz_drafts WHERE id = ?", attemptId))) {
@@ -96,7 +100,10 @@ export async function POST(request: NextRequest, context: QuizRouteContext) {
     if (error instanceof Error && error.message.startsWith("Réponse invalide")) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    if (error instanceof Error && error.message.includes("UNIQUE constraint failed")) {
+    if (isDuplicateKey(error)) {
+      // Deux envois simultanés de la même tentative : le second reçoit le résultat déjà enregistré.
+      const saved = await savedAttempt(db);
+      if (saved) return saved;
       return NextResponse.json({ error: "Cette tentative a déjà été enregistrée." }, { status: 409 });
     }
     throw error;

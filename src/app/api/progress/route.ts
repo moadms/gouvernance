@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   const completedAt = new Date().toISOString();
   await (await getDb()).run(`
     INSERT INTO progress(user_id, theme_slug, completed_at) VALUES (?, ?, ?)
-    ON CONFLICT(user_id, theme_slug) DO UPDATE SET completed_at = excluded.completed_at
-  `, user.id, parsed.data.slug, completedAt);
+    ON DUPLICATE KEY UPDATE completed_at = ?
+  `, user.id, parsed.data.slug, completedAt, completedAt);
   return NextResponse.json({ slug: parsed.data.slug, completedAt });
 }
