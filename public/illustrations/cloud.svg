@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Responsabilités simplifiées : IaaS, PaaS et SaaS</title>
+  <desc id="desc">Le client conserve les décisions sur les données et les accès. Il opère l’application en IaaS et PaaS, et le système invité en IaaS. Le fournisseur opère davantage de couches en SaaS. Le contrat précise les limites.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#224a70"] { fill: #c8dfff; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#513d22"] { fill: #f6dbab; }
+      [fill="#706047"] { fill: #dfc99e; }
+      [fill="#cbdff1"] { fill: #304962; }
+      [fill="#ecd7ac"] { fill: #453d2f; }
+      [fill="#f7f4ed"] { fill: #182536; }
+    }
+  </style>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <g fill="#ecd7ac">
+    <rect x="205" y="104" width="176" height="44" rx="7"/><rect x="401" y="104" width="176" height="44" rx="7"/><rect x="597" y="104" width="176" height="44" rx="7"/>
+    <rect x="205" y="157" width="176" height="44" rx="7"/><rect x="401" y="157" width="176" height="44" rx="7"/><rect x="597" y="157" width="176" height="44" rx="7"/>
+    <rect x="205" y="210" width="176" height="44" rx="7"/><rect x="401" y="210" width="176" height="44" rx="7"/><rect x="205" y="263" width="176" height="44" rx="7"/>
+  </g>
+  <g fill="#cbdff1"><rect x="597" y="210" width="176" height="44" rx="7"/><rect x="401" y="263" width="176" height="44" rx="7"/><rect x="597" y="263" width="176" height="44" rx="7"/><rect x="205" y="316" width="176" height="44" rx="7"/><rect x="401" y="316" width="176" height="44" rx="7"/><rect x="597" y="316" width="176" height="44" rx="7"/></g>
+  <g font-family="Arial,sans-serif">
+    <text x="400" y="36" text-anchor="middle" fill="#706047" font-size="16" letter-spacing="1">VUE SIMPLIFIÉE DES DÉCISIONS ET OPÉRATIONS</text>
+    <g text-anchor="middle" fill="#223149" font-weight="700" font-size="25"><text x="293" y="83">IaaS</text><text x="489" y="83">PaaS</text><text x="685" y="83">SaaS</text></g>
+    <g font-size="21" fill="#223149"><text x="28" y="132">Données</text><text x="28" y="185">Accès</text><text x="28" y="238">Application</text><text x="28" y="291">Système</text><text x="28" y="344">Infrastructure</text></g>
+    <g text-anchor="middle" font-size="19" fill="#513d22"><text x="293" y="132">Client</text><text x="489" y="132">Client</text><text x="685" y="132">Client</text><text x="293" y="185">Client</text><text x="489" y="185">Client</text><text x="685" y="185">Client</text><text x="293" y="238">Client</text><text x="489" y="238">Client</text><text x="293" y="291">Client</text></g>
+    <g text-anchor="middle" font-size="19" fill="#224a70"><text x="685" y="238">Fournisseur</text><text x="489" y="291">Fournisseur</text><text x="685" y="291">Fournisseur</text><text x="293" y="344">Fournisseur</text><text x="489" y="344">Fournisseur</text><text x="685" y="344">Fournisseur</text></g>
+    <text x="254" y="417" font-size="19" fill="#513d22">Client</text><text x="453" y="417" font-size="19" fill="#224a70">Fournisseur</text>
+    <text x="400" y="458" text-anchor="middle" fill="#506078" font-size="20">La répartition exacte se vérifie pour chaque service</text>
+  </g>
+  <circle cx="232" cy="411" r="9" fill="#c99d54"/><circle cx="431" cy="411" r="9" fill="#4a76a2"/>
+</svg>

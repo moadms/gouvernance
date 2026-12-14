@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Le cycle de vie d’un logiciel</title>
+  <desc id="desc">Une boucle relie le besoin, la construction et les tests, le déploiement, puis le suivi et le retrait du logiciel.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#796034"] { fill: #ebcc91; }
+      [fill="#e4f0e8"] { fill: #294438; }
+      [fill="#e9f1f9"] { fill: #304962; }
+      [fill="#f7efdf"] { fill: #453d2f; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#387b68"] { stroke: #88cbb1; }
+      [stroke="#4a76a2"], [stroke="#617d9b"], [stroke="#94b1cf"] { stroke: #9fbcdc; }
+      [stroke="#a3834e"], [stroke="#c99d54"] { stroke: #dcbc82; }
+      [stroke="#c2d8ee"], [stroke="#ccd8e3"], [stroke="#dce3ea"] { stroke: #64798e; }
+    }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 7 4-7 4" fill="none" stroke="#617d9b" stroke-width="2"/></marker></defs>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <g fill="#fff" stroke="#dce3ea" stroke-width="2"><rect x="55" y="43" width="290" height="159" rx="16"/><rect x="455" y="43" width="290" height="159" rx="16"/><rect x="455" y="278" width="290" height="159" rx="16"/><rect x="55" y="278" width="290" height="159" rx="16"/></g>
+  <g fill="none" stroke="#617d9b" stroke-width="3" marker-end="url(#arrow)"><path d="M357 122h85"/><path d="M600 211v55"/><path d="M443 357h-85"/><path d="M200 267v-55"/></g>
+  <rect x="101" y="72" width="62" height="83" rx="7" fill="#f7efdf" stroke="#c99d54" stroke-width="2"/>
+  <path d="M116 93h32m-32 17h32m-32 17h23" stroke="#a3834e" stroke-width="4" stroke-linecap="round"/>
+  <path d="m194 95 10 10 18-20m-28 47 10 10 18-20" fill="none" stroke="#387b68" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M237 98h72m-72 35h57" stroke="#ccd8e3" stroke-width="7" stroke-linecap="round"/>
+  <rect x="495" y="72" width="123" height="77" rx="8" fill="#223e60"/><path d="m533 92-17 18 17 18m43-36 17 18-17 18" fill="none" stroke="#c2d8ee" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="673" cy="112" r="27" fill="#e4f0e8"/><path d="m659 112 10 10 19-21" fill="none" stroke="#387b68" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#e9f1f9" stroke="#617d9b" stroke-width="2"><rect x="495" y="305" width="119" height="29" rx="6"/><rect x="495" y="343" width="119" height="29" rx="6"/></g>
+  <g fill="#387b68"><circle cx="514" cy="319" r="5"/><circle cx="514" cy="357" r="5"/></g>
+  <path d="M542 319h55m-55 38h55" stroke="#94b1cf" stroke-width="4"/>
+  <path d="M672 366v-48m-19 18 19-20 19 20" fill="none" stroke="#387b68" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="138" cy="344" r="34" fill="#e9f1f9" stroke="#4a76a2" stroke-width="3"/>
+  <path d="M138 322v22l14 11" fill="none" stroke="#4a76a2" stroke-width="5" stroke-linecap="round"/>
+  <path d="m220 340 20 20m-18 6 28-28m-13-18 6 6 12-3 10 10-3 12 6 6" fill="none" stroke="#a3834e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#223149">
+    <text x="200" y="184" font-size="22" font-weight="700">Besoin et conception</text><text x="600" y="184" font-size="22" font-weight="700">Construction et tests</text>
+    <text x="600" y="415" font-size="22" font-weight="700">Déploiement maîtrisé</text><text x="200" y="415" font-size="22" font-weight="700">Suivi et retrait</text>
+    <text x="400" y="249" font-size="30" font-weight="700" fill="#796034">SDLC</text>
+  </g>
+</svg>

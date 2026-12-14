@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Les couches de l’architecture d’entreprise</title>
+  <desc id="desc">Métier, données, applications et infrastructure sont reliés. La compréhension de l’existant permet de préparer une trajectoire vers l’architecture cible.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#796034"] { fill: #ebcc91; }
+      [fill="#d8e7f5"], [fill="#e3edf7"] { fill: #304962; }
+      [fill="#dbece2"], [fill="#edf5ef"] { fill: #294438; }
+      [fill="#f0e3c7"] { fill: #453d2f; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#223e60"], [stroke="#4a76a2"], [stroke="#9eacb8"] { stroke: #9fbcdc; }
+      [stroke="#387b68"] { stroke: #88cbb1; }
+      [stroke="#a3834e"], [stroke="#d4bb8a"] { stroke: #dcbc82; }
+      [stroke="#b3c8db"], [stroke="#bdcfe1"], [stroke="#d2ded4"] { stroke: #64798e; }
+    }
+  </style>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <path d="M400 102v278" stroke="#b3c8db" stroke-width="6" stroke-dasharray="8 8"/>
+  <g stroke-width="2"><rect x="112" y="47" width="560" height="75" rx="13" fill="#f0e3c7" stroke="#d4bb8a"/><rect x="112" y="147" width="560" height="75" rx="13" fill="#fff" stroke="#d2ded4"/><rect x="112" y="247" width="560" height="75" rx="13" fill="#e3edf7" stroke="#bdcfe1"/><rect x="112" y="347" width="560" height="75" rx="13" fill="#223e60" stroke="#223e60"/></g>
+  <circle cx="151" cy="76" r="9" fill="#a3834e"/><path d="M135 100q16-23 32 0" fill="none" stroke="#a3834e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M135 172v25c0 11 33 11 33 0v-25" fill="#dbece2" stroke="#387b68" stroke-width="2"/><ellipse cx="151" cy="172" rx="16" ry="6" fill="#edf5ef" stroke="#387b68" stroke-width="2"/>
+  <rect x="133" y="267" width="39" height="28" rx="4" fill="#fff" stroke="#4a76a2" stroke-width="2"/><path d="M152 295v8m-12 0h24" stroke="#4a76a2" stroke-width="3" stroke-linecap="round"/>
+  <rect x="132" y="369" width="39" height="12" rx="3" fill="#d8e7f5"/><rect x="132" y="387" width="39" height="12" rx="3" fill="#d8e7f5"/>
+  <path d="M696 82h18v305h-18" fill="none" stroke="#9eacb8" stroke-width="2"/>
+  <g font-family="Arial,sans-serif">
+    <g fill="#223149" font-size="23" font-weight="700"><text x="194" y="92">Métier</text><text x="194" y="192">Données</text><text x="194" y="292">Applications</text></g>
+    <text x="194" y="392" fill="#fff" font-size="23" font-weight="700">Infrastructure</text>
+    <g fill="#506078" font-size="18"><text x="385" y="91">Inscrire un étudiant</text><text x="385" y="191">Un dossier fiable et défini</text><text x="385" y="291">Portail et services reliés</text></g>
+    <text x="385" y="391" fill="#dce7f2" font-size="18">Réseau et hébergement</text>
+    <text x="747" y="235" fill="#506078" font-size="19" text-anchor="middle" transform="rotate(90 747 235)">Dépendances</text>
+    <text x="400" y="463" fill="#796034" text-anchor="middle" font-size="22">Existant → Trajectoire → Cible</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Un service public, plusieurs chemins d’accès</title>
+  <desc id="desc">Une personne peut utiliser un portail ou être accompagnée. Les administrations coordonnent leurs échanges pour lui donner une réponse compréhensible.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#706047"] { fill: #dfc99e; }
+      [fill="#bdcfe0"], [fill="#e9f1f9"] { fill: #304962; }
+      [fill="#e3f0e8"] { fill: #294438; }
+      [fill="#ead7b2"] { fill: #453d2f; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#294c73"], [stroke="#617d9b"], [stroke="#6c92b7"], [stroke="#7c9bb9"] { stroke: #9fbcdc; }
+      [stroke="#387b68"] { stroke: #88cbb1; }
+      [stroke="#a78954"] { stroke: #dcbc82; }
+      [stroke="#bacfdd"], [stroke="#c9ddd4"], [stroke="#cdd9e2"], [stroke="#dce3ea"] { stroke: #64798e; }
+    }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 7 4-7 4" fill="none" stroke="#617d9b" stroke-width="2"/></marker></defs>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <rect x="54" y="85" width="175" height="269" rx="17" fill="#fff" stroke="#dce3ea" stroke-width="2"/>
+  <rect x="108" y="109" width="66" height="113" rx="10" fill="#223e60"/><rect x="115" y="120" width="52" height="83" rx="4" fill="#e9f1f9"/>
+  <path d="M126 143h31m-31 16h31m-31 16h20" stroke="#6c92b7" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="141" cy="212" r="3" fill="#bdcfe0"/>
+  <path d="M117 299v-15a24 24 0 0 1 48 0v15m-48-13v22m48-22v22l-15 7" fill="none" stroke="#387b68" stroke-width="6" stroke-linecap="round"/>
+  <rect x="323" y="155" width="160" height="157" rx="11" fill="#fff" stroke="#cdd9e2" stroke-width="2"/>
+  <path d="m310 156 93-61 93 61z" fill="#ead7b2" stroke="#a78954" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M348 181v99m37-99v99m37-99v99m37-99v99" stroke="#7c9bb9" stroke-width="12"/>
+  <path d="M335 294h136" stroke="#294c73" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="403" cy="135" r="10" fill="#c99d54"/>
+  <path d="M244 168h39q21 0 21 29v26h11m-71 76h40q20 0 20-26v-25h11" fill="none" stroke="#617d9b" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M498 225h71" fill="none" stroke="#617d9b" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="586" y="134" width="154" height="206" rx="14" fill="#fff" stroke="#c9ddd4" stroke-width="2"/>
+  <path d="M612 166h96m-96 21h68m-68 108h96" stroke="#bacfdd" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="664" cy="244" r="30" fill="#e3f0e8"/><path d="m649 243 11 12 21-24" fill="none" stroke="#387b68" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#223149">
+    <text x="400" y="43" font-size="17" letter-spacing="1" fill="#706047">UN PARCOURS, PAS SEULEMENT UN SITE</text>
+    <text x="141" y="247" font-size="18">Portail</text><text x="141" y="337" font-size="18">Accompagnement</text>
+    <text x="403" y="350" font-size="21" font-weight="700">Administrations</text><text x="403" y="377" font-size="19" fill="#506078">Des échanges organisés</text>
+    <text x="664" y="377" font-size="21" font-weight="700">Une réponse</text><text x="141" y="393" font-size="21" font-weight="700">Des accès adaptés</text>
+    <text x="400" y="448" font-size="20" fill="#506078">Inclure les usagers et permettre le suivi de la démarche</text>
+  </g>
+</svg>

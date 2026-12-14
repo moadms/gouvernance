@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Les trois besoins de sécurité</title>
+  <desc id="desc">Un dossier de notes doit rester confidentiel, exact et disponible : confidentialité, intégrité et disponibilité se complètent.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#e1eee8"] { fill: #294438; }
+      [fill="#e9f1f9"] { fill: #304962; }
+      [fill="#edf0ed"] { fill: #34455a; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#37836e"] { stroke: #88cbb1; }
+      [stroke="#4a76a2"] { stroke: #9fbcdc; }
+      [stroke="#9a763e"] { stroke: #dcbc82; }
+      [stroke="#b7cde1"], [stroke="#c4d3db"], [stroke="#dce3ea"] { stroke: #64798e; }
+    }
+  </style>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <path d="m173 148 454 0-227 222z" fill="#edf0ed" stroke="#c4d3db" stroke-width="3" stroke-dasharray="7 7"/>
+  <g fill="#fff" stroke="#dce3ea" stroke-width="2"><circle cx="174" cy="152" r="66"/><circle cx="626" cy="152" r="66"/><circle cx="400" cy="362" r="65"/></g>
+  <rect x="351" y="152" width="98" height="126" rx="12" fill="#223e60"/>
+  <path d="M371 181h58m-58 18h58m-58 18h35" stroke="#b7cde1" stroke-width="5" stroke-linecap="round"/>
+  <rect x="148" y="146" width="52" height="43" rx="7" fill="#c99d54"/>
+  <path d="M158 145v-17a16 16 0 0 1 32 0v17" fill="none" stroke="#9a763e" stroke-width="6"/>
+  <circle cx="174" cy="163" r="5" fill="#fff"/><path d="M174 165v9" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="m626 112 32 13v27c0 25-32 42-32 42s-32-17-32-42v-27z" fill="#e1eee8" stroke="#37836e" stroke-width="3"/>
+  <path d="m611 151 10 11 21-24" fill="none" stroke="#37836e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="400" cy="363" r="32" fill="#e9f1f9" stroke="#4a76a2" stroke-width="4"/>
+  <path d="M400 343v21l15 10" fill="none" stroke="#4a76a2" stroke-width="5" stroke-linecap="round"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <text x="174" y="59" fill="#223149" font-size="24" font-weight="700">Confidentialité</text>
+    <text x="626" y="59" fill="#223149" font-size="24" font-weight="700">Intégrité</text>
+    <text x="174" y="246" fill="#506078" font-size="20">Accès réservé</text>
+    <text x="626" y="246" fill="#506078" font-size="20">Contenu exact</text>
+    <text x="400" y="257" fill="#fff" font-size="20" font-weight="700">NOTES</text>
+    <text x="400" y="452" fill="#223149" font-size="24" font-weight="700">Disponibilité</text>
+    <text x="570" y="369" fill="#506078" font-size="20">Au bon moment</text>
+  </g>
+</svg>

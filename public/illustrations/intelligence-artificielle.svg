@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">L’IA propose, une personne peut intervenir</title>
+  <desc id="desc">Des données alimentent un modèle. Une proposition est examinée par une personne capable de la contester, avec un retour pour évaluer et corriger le système.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#c1d8eb"], [fill="#c8dcec"], [fill="#e8eef4"] { fill: #304962; }
+      [fill="#dfc48e"] { fill: #453d2f; }
+      [fill="#e3f0e8"] { fill: #294438; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      [fill="#f8eae5"] { fill: #49343c; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#387b68"] { stroke: #88cbb1; }
+      [stroke="#617d9b"], [stroke="#93afca"] { stroke: #9fbcdc; }
+      [stroke="#a64b51"] { stroke: #f0a8a2; }
+      [stroke="#becedc"], [stroke="#c9ddd4"], [stroke="#dce3ea"] { stroke: #64798e; }
+    }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 7 4-7 4" fill="none" stroke="#617d9b" stroke-width="2"/></marker></defs>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <rect x="44" y="116" width="165" height="179" rx="15" fill="#fff" stroke="#dce3ea" stroke-width="2"/>
+  <g fill="#c8dcec"><circle cx="80" cy="151" r="11"/><circle cx="126" cy="151" r="11"/><circle cx="173" cy="151" r="11"/><circle cx="80" cy="204" r="11"/><circle cx="80" cy="257" r="11"/></g>
+  <g fill="#c99d54"><rect x="115" y="193" width="22" height="22" rx="5"/><rect x="162" y="193" width="22" height="22" rx="5"/><rect x="115" y="246" width="22" height="22" rx="5"/></g>
+  <path d="m161 267 12-24 12 24z" fill="#79a18c"/>
+  <rect x="290" y="106" width="198" height="199" rx="19" fill="#223e60"/>
+  <g fill="none" stroke="#93afca" stroke-width="2"><path d="M326 151l63 54 63-54m-126 0 63 105 63-105m-126 105 63-51 63 51m-126 0 63-102 63 102"/></g>
+  <g fill="#c1d8eb"><circle cx="326" cy="151" r="9"/><circle cx="326" cy="256" r="9"/><circle cx="452" cy="151" r="9"/><circle cx="452" cy="256" r="9"/></g>
+  <g fill="#dfc48e"><circle cx="389" cy="154" r="10"/><circle cx="389" cy="205" r="10"/><circle cx="389" cy="256" r="10"/></g>
+  <g fill="none" stroke="#617d9b" stroke-width="3" marker-end="url(#arrow)"><path d="M225 204h50"/><path d="M506 204h57"/></g>
+  <rect x="581" y="107" width="177" height="239" rx="18" fill="#fff" stroke="#c9ddd4" stroke-width="2"/>
+  <circle cx="669" cy="163" r="27" fill="#c7a36b"/>
+  <path d="M622 255v-25q0-44 47-44t47 44v25" fill="#294c73"/>
+  <rect x="629" y="224" width="80" height="45" rx="6" fill="#e8eef4" stroke="#becedc" stroke-width="2"/>
+  <circle cx="636" cy="306" r="19" fill="#f8eae5"/><path d="m629 299 14 14m0-14-14 14" stroke="#a64b51" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="702" cy="306" r="19" fill="#e3f0e8"/><path d="m692 306 7 7 13-15" fill="none" stroke="#387b68" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M669 361v33H389v-72" fill="none" stroke="#617d9b" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#arrow)"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#223149">
+    <text x="127" y="84" font-size="23" font-weight="700">Données</text><text x="389" y="74" font-size="23" font-weight="700">Modèle</text><text x="669" y="74" font-size="23" font-weight="700">Revue humaine</text>
+    <text x="130" y="334" font-size="18" fill="#506078">Qualité et diversité</text><text x="537" y="168" font-size="16" fill="#506078">Proposition</text>
+    <text x="400" y="447" font-size="21" fill="#506078">Évaluer, contester, corriger et surveiller</text>
+  </g>
+</svg>

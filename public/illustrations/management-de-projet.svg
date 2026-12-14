@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Des jalons vers un bénéfice</title>
+  <desc id="desc">Un projet au périmètre convenu traverse des points de validation pour atteindre un résultat utile, en tenant compte des moyens et du délai.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#796034"] { fill: #ebcc91; }
+      [fill="#d9e7de"] { fill: #294438; }
+      [fill="#ecdbb8"], [fill="#f7efdf"] { fill: #453d2f; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#294c73"], [stroke="#617d9b"], [stroke="#668cab"] { stroke: #9fbcdc; }
+      [stroke="#387b68"] { stroke: #88cbb1; }
+      [stroke="#c5d1dc"], [stroke="#dce3ea"] { stroke: #64798e; }
+      [stroke="#c99d54"] { stroke: #dcbc82; }
+    }
+  </style>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <rect x="60" y="58" width="680" height="105" rx="17" fill="#fff" stroke="#dce3ea" stroke-width="2"/>
+  <path d="M287 103v34m224-34v34" stroke="#dce3ea" stroke-width="2"/>
+  <path d="M112 297h560" stroke="#c5d1dc" stroke-width="8" stroke-linecap="round"/>
+  <path d="M112 297h370" stroke="#668cab" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#fff" stroke="#617d9b" stroke-width="4"><circle cx="129" cy="297" r="16"/><circle cx="313" cy="297" r="16"/><circle cx="497" cy="297" r="16"/></g>
+  <g stroke="#294c73" stroke-width="4" fill="none"><path d="M129 279v-76"/><path d="M313 279v-76"/><path d="M497 279v-76"/></g>
+  <path d="M129 204h57l-12 23 12 22h-57z" fill="#d9e7de"/><path d="M313 204h57l-12 23 12 22h-57z" fill="#d9e7de"/><path d="M497 204h57l-12 23 12 22h-57z" fill="#ecdbb8"/>
+  <g stroke="#387b68" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m140 225 8 8 14-16"/><path d="m324 225 8 8 14-16"/></g>
+  <text x="516" y="234" font-family="Arial,sans-serif" font-size="25" fill="#796034" font-weight="700">?</text>
+  <circle cx="668" cy="278" r="55" fill="#fff" stroke="#c99d54" stroke-width="4"/><circle cx="668" cy="278" r="34" fill="#f7efdf" stroke="#c99d54" stroke-width="3"/><circle cx="668" cy="278" r="11" fill="#294c73"/>
+  <path d="m696 250-28 28m20-33 8 5 5 8" fill="none" stroke="#294c73" stroke-width="5" stroke-linecap="round"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#223149">
+    <text x="400" y="88" font-size="19" font-weight="700" letter-spacing="1">PÉRIMÈTRE CONVENU</text>
+    <text x="174" y="132" font-size="23">Moyens</text><text x="400" y="132" font-size="23">Délai</text><text x="625" y="132" font-size="23">Bénéfice attendu</text>
+    <text x="130" y="352" font-size="21">Besoin validé</text><text x="313" y="352" font-size="21">Tests croisés</text><text x="496" y="352" font-size="21">Go / no go</text><text x="667" y="376" font-size="21" font-weight="700">Résultat utile</text>
+    <text x="400" y="442" font-size="21" fill="#506078">Un jalon est une décision appuyée sur des preuves</text>
+  </g>
+</svg>

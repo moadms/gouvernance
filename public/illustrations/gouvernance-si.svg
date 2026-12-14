@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Du cap aux résultats</title>
+  <desc id="desc">Le comité décide, les équipes réalisent et les résultats reviennent au comité pour ajuster le cap.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#e9f1f9"] { fill: #304962; }
+      [fill="#efe9dc"], [fill="#f7efdf"] { fill: #453d2f; }
+      [fill="#f1f7f4"] { fill: #294438; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#2864b4"], [stroke="#617d9b"], [stroke="#9baec1"] { stroke: #9fbcdc; }
+      [stroke="#4a8c76"] { stroke: #88cbb1; }
+      [stroke="#c99d54"] { stroke: #dcbc82; }
+      [stroke="#c9ddd4"], [stroke="#dce3ea"] { stroke: #64798e; }
+    }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 7 4-7 4" fill="none" stroke="#617d9b" stroke-width="2"/></marker></defs>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <circle cx="400" cy="217" r="177" fill="#efe9dc"/>
+  <g fill="#fff" stroke="#dce3ea" stroke-width="2">
+    <rect x="44" y="66" width="216" height="280" rx="18"/>
+    <rect x="292" y="66" width="216" height="280" rx="18"/>
+    <rect x="540" y="66" width="216" height="280" rx="18"/>
+  </g>
+  <g fill="none" stroke="#617d9b" stroke-width="3" marker-end="url(#arrow)">
+    <path d="M265 213h20"/><path d="M513 213h20"/>
+    <path d="M648 355v42H152v-37" stroke-dasharray="7 7"/>
+  </g>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#223149">
+    <text x="152" y="108" font-size="21" font-weight="700">DÉCIDER</text>
+    <text x="400" y="108" font-size="21" font-weight="700">RÉALISER</text>
+    <text x="648" y="108" font-size="21" font-weight="700">MESURER</text>
+    <text x="152" y="319" font-size="19">Le comité</text>
+    <text x="400" y="319" font-size="19">Les équipes</text>
+    <text x="648" y="319" font-size="19">Les résultats</text>
+    <text x="400" y="441" font-size="20" fill="#506078">Revoir les priorités à partir des preuves</text>
+  </g>
+  <circle cx="152" cy="187" r="48" fill="#f7efdf" stroke="#c99d54" stroke-width="3"/>
+  <path d="m171 153-10 43-29 24 10-43z" fill="#c99d54"/>
+  <path d="m152 187 19-34-10 43z" fill="#223149"/>
+  <circle cx="125" cy="269" r="13" fill="#294c73"/><circle cx="179" cy="269" r="13" fill="#a98950"/>
+  <path d="M103 292q22-27 44 0m10 0q22-27 44 0" fill="none" stroke="#9baec1" stroke-width="8" stroke-linecap="round"/>
+  <rect x="324" y="145" width="152" height="111" rx="10" fill="#223e60"/>
+  <rect x="335" y="157" width="130" height="83" rx="4" fill="#e9f1f9"/>
+  <path d="m373 176-19 19 19 18m54-37 19 19-19 18m-20-43-12 53" fill="none" stroke="#2864b4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M392 256v17h-40m40 0h57" fill="none" stroke="#617d9b" stroke-width="8" stroke-linecap="round"/>
+  <rect x="580" y="144" width="136" height="135" rx="10" fill="#f1f7f4" stroke="#c9ddd4" stroke-width="2"/>
+  <path d="M597 249h100M599 249v-31m27 31v-52m28 52v-69m28 69v-94" fill="none" stroke="#4a8c76" stroke-width="12"/>
+  <circle cx="707" cy="151" r="22" fill="#c99d54"/><path d="m696 151 8 8 15-17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

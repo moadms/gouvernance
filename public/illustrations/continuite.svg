@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">RPO et RTO : deux objectifs différents</title>
+  <desc id="desc">Exemple fictif : dernière copie exploitable à 9 h 45, interruption à 10 h, cible de reprise à midi. La cible de perte est 15 minutes, celle de reprise 2 heures. La frise n’est pas à l’échelle.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      [fill="#285781"] { fill: #abd2ff; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      [fill="#706047"] { fill: #dfc99e; }
+      [fill="#796034"] { fill: #ebcc91; }
+      [fill="#dce9df"], [fill="#eaf3ed"], [fill="#ecf4ee"] { fill: #294438; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      [stroke="#387b68"] { stroke: #88cbb1; }
+      [stroke="#4a76a2"], [stroke="#617d9b"] { stroke: #9fbcdc; }
+      [stroke="#a6803e"], [stroke="#c99d54"] { stroke: #dcbc82; }
+      [stroke="#b6c5d3"] { stroke: #64798e; }
+    }
+  </style>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <path d="M87 238h648" stroke="#b6c5d3" stroke-width="5" stroke-linecap="round"/>
+  <path d="M161 239h210" stroke="#c99d54" stroke-width="5"/>
+  <path d="M371 239h282" stroke="#4a76a2" stroke-width="5" stroke-dasharray="10 7"/>
+  <path d="M125 115v61c0 23 73 23 73 0v-61" fill="#dce9df" stroke="#387b68" stroke-width="3"/>
+  <ellipse cx="161" cy="115" rx="36" ry="14" fill="#ecf4ee" stroke="#387b68" stroke-width="3"/>
+  <path d="M125 145c0 21 73 21 73 0" fill="none" stroke="#387b68" stroke-width="3"/>
+  <path d="m379 93-37 57h31l-10 47 40-66h-31z" fill="#b75f54"/>
+  <rect x="599" y="109" width="108" height="79" rx="9" fill="#223e60"/>
+  <rect x="609" y="119" width="88" height="55" rx="4" fill="#eaf3ed"/>
+  <path d="m635 145 13 12 24-26" fill="none" stroke="#387b68" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M653 188v15m-25 0h50" stroke="#617d9b" stroke-width="6" stroke-linecap="round"/>
+  <g stroke="#fff" stroke-width="3"><circle cx="161" cy="238" r="10" fill="#387b68"/><circle cx="371" cy="238" r="10" fill="#b75f54"/><circle cx="653" cy="238" r="10" fill="#4a76a2"/></g>
+  <path d="M161 312v-12m0 12h210v-12" fill="none" stroke="#a6803e" stroke-width="3"/>
+  <path d="M371 363v-12m0 12h282v-12" fill="none" stroke="#4a76a2" stroke-width="3"/>
+  <g font-family="Arial,sans-serif" fill="#223149" text-anchor="middle">
+    <text x="400" y="43" font-size="16" letter-spacing="2" fill="#706047">EXEMPLE FICTIF · OBJECTIFS DE REPRISE</text>
+    <text x="161" y="83" font-size="21">Copie exploitable</text><text x="371" y="83" font-size="21">Interruption</text><text x="653" y="83" font-size="21">Cible de reprise</text>
+    <text x="161" y="281" font-size="25" font-weight="700">9 h 45</text><text x="371" y="281" font-size="25" font-weight="700">10 h</text><text x="653" y="281" font-size="25" font-weight="700">12 h</text>
+    <text x="266" y="340" font-size="22" fill="#796034" font-weight="700">RPO : 15 min</text>
+    <text x="512" y="393" font-size="22" fill="#285781" font-weight="700">RTO : 2 h</text>
+    <text x="400" y="450" font-size="19" fill="#506078">Perte de données ≠ temps d’arrêt · Frise non à l’échelle</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">Du risque initial au risque résiduel</title>
+  <desc id="desc">Une carte qualitative compare impact et probabilité. Les mesures déplacent le risque A vers un risque résiduel B, qui doit encore être examiné.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#223149"] { fill: #eff3fa; }
+      text[fill="#326c59"] { fill: #a1dec3; }
+      [fill="#506078"] { fill: #c4d2e2; }
+      text[fill="#8e434c"] { fill: #ffc0bb; }
+      [fill="#c9ddcf"], [fill="#d6e3ce"] { fill: #294438; }
+      [fill="#e3b8b4"] { fill: #49343c; }
+      [fill="#e5d7b7"] { fill: #453d2f; }
+      [fill="#e9c9b0"] { fill: #54412f; }
+      [fill="#f7f4ed"] { fill: #182536; }
+      :not(text):not([font-size])[fill="#fff"] { fill: #25364a; }
+      [stroke="#294c73"] { stroke: #9fbcdc; }
+      [stroke="#dce3ea"], [stroke="#e8ebf0"] { stroke: #64798e; }
+      [stroke="#f7f4ed"] { stroke: #182536; }
+    }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 7 4-7 4" fill="none" stroke="#294c73" stroke-width="2"/></marker></defs>
+  <rect width="800" height="480" rx="18" fill="#f7f4ed"/>
+  <g stroke="#f7f4ed" stroke-width="5">
+    <rect x="111" y="69" width="94" height="88" rx="9" fill="#e5d7b7"/><rect x="208" y="69" width="94" height="88" rx="9" fill="#e9c9b0"/><rect x="305" y="69" width="94" height="88" rx="9" fill="#e3b8b4"/>
+    <rect x="111" y="160" width="94" height="88" rx="9" fill="#d6e3ce"/><rect x="208" y="160" width="94" height="88" rx="9" fill="#e5d7b7"/><rect x="305" y="160" width="94" height="88" rx="9" fill="#e9c9b0"/>
+    <rect x="111" y="251" width="94" height="88" rx="9" fill="#c9ddcf"/><rect x="208" y="251" width="94" height="88" rx="9" fill="#d6e3ce"/><rect x="305" y="251" width="94" height="88" rx="9" fill="#e5d7b7"/>
+  </g>
+  <g stroke="#294c73" stroke-width="3" fill="none" marker-end="url(#arrow)"><path d="M93 344V58"/><path d="M93 345h321"/><path d="M332 135q-11 120-103 151" stroke-width="5"/></g>
+  <circle cx="351" cy="111" r="23" fill="#8e434c"/><circle cx="204" cy="295" r="23" fill="#326c59"/>
+  <rect x="463" y="69" width="289" height="277" rx="16" fill="#fff" stroke="#dce3ea" stroke-width="2"/>
+  <path d="M485 152h244m-244 91h244" stroke="#e8ebf0" stroke-width="2"/>
+  <g font-family="Arial,sans-serif">
+    <g text-anchor="middle" fill="#fff" font-size="22" font-weight="700"><text x="351" y="119">A</text><text x="204" y="303">B</text></g>
+    <text x="258" y="379" font-size="21" fill="#223149" text-anchor="middle">Probabilité</text>
+    <text x="49" y="208" font-size="21" fill="#223149" text-anchor="middle" transform="rotate(-90 49 208)">Impact</text>
+    <text x="486" y="108" font-size="21" fill="#8e434c" font-weight="700">A · Risque initial</text>
+    <text x="486" y="135" font-size="18" fill="#506078">Avant les mesures</text>
+    <text x="486" y="191" font-size="21" fill="#223149" font-weight="700">Prévenir + préparer</text>
+    <text x="486" y="218" font-size="18" fill="#506078">Des mesures adaptées</text>
+    <text x="486" y="282" font-size="21" fill="#326c59" font-weight="700">B · Risque résiduel</text>
+    <text x="486" y="309" font-size="18" fill="#506078">Il reste à l’examiner</text>
+    <text x="400" y="438" font-size="21" fill="#506078" text-anchor="middle">Carte qualitative : une aide à la décision, pas une certitude</text>
+  </g>
+</svg>
