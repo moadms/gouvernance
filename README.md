@@ -147,3 +147,4 @@ Ouvre <http://127.0.0.1:3214> avec ton compte habituel. Le back-office reste dis
 Les anciens builds `.next` (3210), `.next-office` (3212) et `.next-lessons` (3213) ne sont pas remplacés pendant une salle active. Utilise 3214 pour le mode sombre. `.next-validation` reste réservé aux essais.
 
 Avant une mise en production multi-instance ou exposée à Internet : migrer vers PostgreSQL avec une session distribuée, choisir un canal live pub/sub (WebSocket ou service équivalent), définir sauvegardes/restauration, supervision, politique de conservation et déploiement TLS ; revoir aussi les limites de requêtes si l’application est derrière un proxy de confiance. Aucun déploiement externe n’est inclus.
+"# gouvernance" 
