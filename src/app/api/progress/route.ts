@@ -9,8 +9,7 @@ const progressSchema = z.object({ slug: z.string() });
 export async function GET() {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
-  const rows = getDb().prepare("SELECT theme_slug AS slug, completed_at AS completedAt FROM progress WHERE user_id = ?")
-    .all(user.id) as { slug: string; completedAt: string }[];
+  const rows = await (await getDb()).all("SELECT theme_slug AS slug, completed_at AS completedAt FROM progress WHERE user_id = ?", user.id) as { slug: string; completedAt: string }[];
   return NextResponse.json({ completed: rows });
 }
 
@@ -22,9 +21,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Thème invalide." }, { status: 400 });
   }
   const completedAt = new Date().toISOString();
-  getDb().prepare(`
+  await (await getDb()).run(`
     INSERT INTO progress(user_id, theme_slug, completed_at) VALUES (?, ?, ?)
     ON CONFLICT(user_id, theme_slug) DO UPDATE SET completed_at = excluded.completed_at
-  `).run(user.id, parsed.data.slug, completedAt);
+  `, user.id, parsed.data.slug, completedAt);
   return NextResponse.json({ slug: parsed.data.slug, completedAt });
 }

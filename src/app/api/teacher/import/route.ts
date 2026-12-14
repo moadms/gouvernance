@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
   if (user.role !== "teacher") return NextResponse.json({ error: "Accès réservé aux enseignants." }, { status: 403 });
-  if (!checkRateLimit(request, "teacher-import", 5, 60_000, user.id)) {
+  if (!(await checkRateLimit(request, "teacher-import", 5, 60_000, user.id))) {
     return NextResponse.json({ error: "Cinq imports par minute maximum. Patiente avant de réessayer." }, { status: 429 });
   }
   try {
@@ -49,9 +49,9 @@ export async function POST(request: NextRequest) {
       throw new QuizImportError(["Sélectionne un fichier .xlsx. Les anciens fichiers .xls ne sont pas acceptés."]);
     }
     if (file.size > MAX_UPLOAD_BYTES) throw new QuizImportError(["Le fichier dépasse la limite de 2 Mo."], 413);
-    const questions = await parseQuizWorkbook(new Uint8Array(await file.arrayBuffer()), teacherCatalog(user.id).defaultSeconds);
-    const quizId = importTeacherQuiz(user.id, title.data, questions);
-    return NextResponse.json({ quizId, count: questions.length, catalog: teacherCatalog(user.id) }, { status: 201 });
+    const questions = await parseQuizWorkbook(new Uint8Array(await file.arrayBuffer()), (await teacherCatalog(user.id)).defaultSeconds);
+    const quizId = await importTeacherQuiz(user.id, title.data, questions);
+    return NextResponse.json({ quizId, count: questions.length, catalog: await teacherCatalog(user.id) }, { status: 201 });
   } catch (error) {
     if (error instanceof QuizImportError) {
       return NextResponse.json({ error: error.message, issues: error.issues }, { status: error.status });

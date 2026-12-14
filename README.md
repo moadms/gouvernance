@@ -11,13 +11,28 @@ npm ci
 npm run dev -- --hostname 127.0.0.1 --port 3210
 ```
 
-Ouvre <http://127.0.0.1:3210>. Les données restent dans `data\academy.sqlite` (SQLite intégré à Node). `data\` est ignoré par Git. Pour un parcours de production local :
+Ouvre <http://127.0.0.1:3210>. Sans variables Turso, les données restent dans le fichier SQLite existant `data\academy.sqlite`, ignoré par Git. Pour un parcours de production local :
 
 ```powershell
 npm run build
 $env:PORT = "3210"
 npm run start
 ```
+
+## Déployer sur Vercel
+
+1. Dans [Turso](https://app.turso.tech/), crée une base **libSQL** pour la production, de préférence près de la région des fonctions Vercel. Copie son URL `libsql://…` et génère un **jeton de base** autorisant la lecture et l’écriture (y compris la création du schéma). Ne partage pas ce jeton et ne l’ajoute pas au dépôt.
+2. Dans **Vercel → projet `gouvernance` → Settings → Environment Variables**, ajoute `TURSO_DATABASE_URL` et `TURSO_AUTH_TOKEN` pour **Production**. Si tu utilises **Preview**, configure une autre base et son propre jeton pour cet environnement. Ne mets pas de variables `NEXT_PUBLIC_` et n’utilise pas `ACADEMY_DATA_DIR` sur Vercel.
+3. Relie le dépôt `moadms/gouvernance`, branche de production `main`, à la racine du dépôt. Choisis le preset **Next.js**, Node **24.x**, et laisse les commandes de build et le dossier de sortie du projet sans surcharge dans le tableau de bord. Publie la révision contenant `vercel.json` et `src/lib/database.ts`. À chaque build Vercel, `npm run db:setup -- --remote` initialise le schéma (sans effacer les lignes existantes) **avant** `npm run build`. Le build échoue si les variables sont absentes ou si la connexion ou la migration échoue.
+4. Ouvre l’URL de production. Vérifie l’inscription d’un compte de test, la validation d’un quiz, puis la déconnexion/reconnexion : le résultat doit toujours être visible dans **Mon profil**. Pour une erreur `500` après un build **Ready**, ouvre **Logs** du projet, filtre **Production**, recharge la page et lis l’exception de la requête ; les *Build Logs* seuls ne montrent pas cette erreur. Après modification des variables, redéploie **la révision corrigée**.
+
+**Le premier déploiement démarre avec une base vide.** Il ne copie ni les étudiants, ni leurs scores, ni le compte enseignant de ton ordinateur. Après le premier build réussi, pour créer l’enseignant sur la base de production, crée dans ce dossier un fichier privé `.env.turso` contenant les deux variables ci-dessus avec leurs vraies valeurs. Depuis PowerShell :
+
+```powershell
+node --env-file=.env.turso --import tsx scripts/create-teacher.ts --remote
+```
+
+Le script demande les identifiants du nouvel enseignant dans le terminal ; `--remote` interdit de créer le compte par erreur dans la base locale. Supprime ensuite le fichier `.env.turso` ou conserve-le dans un emplacement protégé. Ne téléverse jamais `data\academy.sqlite` ni un fichier `.env` sur GitHub.
 
 ### Créer un compte enseignant
 
@@ -90,6 +105,7 @@ Utilise **une base et un serveur séparés** pour ne pas interrompre une classe.
 ```powershell
 $env:ACADEMY_DATA_DIR = Join-Path (Get-Location) "artifacts\office-validation-data"
 $env:ACADEMY_DIST_DIR = ".next-validation"
+npm run db:setup
 npm run build
 if ($LASTEXITCODE -eq 0) {
   npm run start -- --hostname 127.0.0.1 --port 3211
@@ -130,7 +146,7 @@ Les liens vers des sources externes sont des points de départ, pas des citation
 
 ## Limites de déploiement
 
-Cette livraison est conçue pour être utilisée localement ou sur un hôte Node unique avec son disque persistant. SQLite et les sessions en base assurent la persistance sur cet hôte ; ils ne rendent pas automatiquement l’application tolérante à plusieurs réplicas ou à un stockage éphémère. Le transport des parties utilise un rafraîchissement périodique HTTP (pas un WebSocket), soit environ 56 interrogations par seconde pour 100 étudiants connectés à une salle. L’objectif de 100 utilisateurs simultanés doit être remesuré sur le matériel cible.
+En mode fichier, utilise un hôte Node avec un disque persistant. Sur Vercel, les fonctions utilisent la même base libSQL distante en HTTPS pour les comptes, les sessions, les résultats et les salles. Aucune base n’est créée dans `/tmp`. Le transport des parties utilise un rafraîchissement HTTP, soit environ 56 actualisations par seconde pour 100 étudiants. La latence réseau et les quotas de requêtes/écritures de la base et des fonctions comptent : les chiffres locaux ne garantissent pas la capacité d’une classe en ligne.
 
 `ACADEMY_DATA_DIR` permet de choisir le dossier SQLite et `ACADEMY_DIST_DIR` un build distinct (utiliser la même valeur pour `build` et `start`). N’écrase pas le build d’un serveur qui anime une partie. Pour une mise à jour pendant une salle active, garde ce serveur en fonctionnement et utilise un build séparé sur un autre port ; les migrations présentes sont additives et les salles historiques restent compatibles. Pour les nouvelles salles, enseignants et étudiants doivent tous utiliser l’URL de la nouvelle version.
 
@@ -146,5 +162,5 @@ Ouvre <http://127.0.0.1:3214> avec ton compte habituel. Le back-office reste dis
 
 Les anciens builds `.next` (3210), `.next-office` (3212) et `.next-lessons` (3213) ne sont pas remplacés pendant une salle active. Utilise 3214 pour le mode sombre. `.next-validation` reste réservé aux essais.
 
-Avant une mise en production multi-instance ou exposée à Internet : migrer vers PostgreSQL avec une session distribuée, choisir un canal live pub/sub (WebSocket ou service équivalent), définir sauvegardes/restauration, supervision, politique de conservation et déploiement TLS ; revoir aussi les limites de requêtes si l’application est derrière un proxy de confiance. Aucun déploiement externe n’est inclus.
+Avant d’accueillir une classe en production, vérifie les sauvegardes/restaurations, la supervision, les quotas, la politique de conservation et la charge sur l’infrastructure choisie.
 "# gouvernance" 

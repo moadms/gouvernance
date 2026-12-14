@@ -10,10 +10,10 @@ import { getDb } from "@/lib/db";
 export default async function Home() {
   const user = await currentUser();
   const progressRows = user
-    ? getDb().prepare("SELECT theme_slug AS slug FROM progress WHERE user_id = ?").all(user.id) as { slug: string }[]
+    ? await (await getDb()).all("SELECT theme_slug AS slug FROM progress WHERE user_id = ?", user.id) as { slug: string }[]
     : [];
   const latestAttempt = user
-    ? getDb().prepare("SELECT score, max_score AS maxScore FROM attempts WHERE user_id = ? AND quiz_key = 'final' ORDER BY created_at DESC LIMIT 1").get(user.id) as { score: number; maxScore: number } | undefined
+    ? await (await getDb()).get("SELECT score, max_score AS maxScore FROM attempts WHERE user_id = ? AND quiz_key = 'final' ORDER BY created_at DESC LIMIT 1", user.id) as { score: number; maxScore: number } | undefined
     : undefined;
   const progress = new Set(progressRows.map((row) => row.slug));
 

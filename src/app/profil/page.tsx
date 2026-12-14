@@ -8,9 +8,9 @@ import { getDb } from "@/lib/db";
 export default async function ProfilePage() {
   const user = await currentUser();
   if (!user) redirect("/connexion");
-  const db = getDb();
-  const progressRows = db.prepare("SELECT theme_slug AS slug, completed_at AS completedAt FROM progress WHERE user_id = ? ORDER BY completed_at DESC").all(user.id) as { slug: string; completedAt: string }[];
-  const attempts = db.prepare("SELECT quiz_key AS quizKey, score, max_score AS maxScore, created_at AS createdAt FROM attempts WHERE user_id = ? ORDER BY created_at DESC LIMIT 20").all(user.id) as { quizKey: string; score: number; maxScore: number; createdAt: string }[];
+  const db = await getDb();
+  const progressRows = await db.all("SELECT theme_slug AS slug, completed_at AS completedAt FROM progress WHERE user_id = ? ORDER BY completed_at DESC", user.id) as { slug: string; completedAt: string }[];
+  const attempts = await db.all("SELECT quiz_key AS quizKey, score, max_score AS maxScore, created_at AS createdAt FROM attempts WHERE user_id = ? ORDER BY created_at DESC LIMIT 20", user.id) as { quizKey: string; score: number; maxScore: number; createdAt: string }[];
   const completed = new Set(progressRows.map((row) => row.slug));
   const best = attempts.filter((attempt) => attempt.quizKey === "final").reduce<{ score: number; maxScore: number } | null>((current, item) => !current || item.score > current.score ? item : current, null);
   return <main className="profile-page page-container">

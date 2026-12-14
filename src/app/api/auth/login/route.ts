@@ -17,22 +17,21 @@ const loginSchema = z.object({
 const DUMMY_HASH = hashPassword("invalid-login-timing-placeholder");
 
 export async function POST(request: NextRequest) {
-  if (!checkRateLimit(request, "login", 8)) {
+  if (!(await checkRateLimit(request, "login", 8))) {
     return NextResponse.json({ error: "Trop de tentatives. Réessaie dans une minute." }, { status: 429 });
   }
   const parsed = loginSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Adresse e-mail ou mot de passe invalide." }, { status: 400 });
   }
-  const row = getDb().prepare("SELECT id, email, name, role, password_hash FROM users WHERE email = ?")
-    .get(parsed.data.email.toLowerCase()) as
+  const row = await (await getDb()).get("SELECT id, email, name, role, password_hash FROM users WHERE email = ?", parsed.data.email.toLowerCase()) as
     | { id: string; email: string; name: string; role: "student" | "teacher"; password_hash: string }
     | undefined;
   const isValid = verifyPassword(parsed.data.password, row?.password_hash ?? DUMMY_HASH);
   if (!row || !isValid) {
     return NextResponse.json({ error: "Adresse e-mail ou mot de passe invalide." }, { status: 401 });
   }
-  const token = createSession(row.id);
+  const token = await createSession(row.id);
   const response = NextResponse.json({ user: { id: row.id, name: row.name, role: row.role } });
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

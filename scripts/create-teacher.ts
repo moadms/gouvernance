@@ -1,10 +1,8 @@
 import { randomBytes, scryptSync } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { stdin, stdout } from "node:process";
-import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
+import { openDatabase } from "../src/lib/database";
 
 function ask(prompt: string): Promise<string> {
   const rl = createInterface({ input: stdin, output: stdout });
@@ -64,23 +62,12 @@ async function main() {
     throw new Error("Le mot de passe doit contenir de 10 à 128 caractères.");
   }
 
-  const directory = join(process.cwd(), "data");
-  mkdirSync(directory, { recursive: true });
-  const db = new DatabaseSync(join(directory, "academy.sqlite"));
-  db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-  db.exec(`CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY,
-    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    name TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'teacher')),
-    created_at TEXT NOT NULL
-  )`);
+  const db = await openDatabase({ requireRemote: process.argv.includes("--remote") });
   const salt = randomBytes(16);
   const passwordHash = `scrypt$${salt.toString("hex")}$${scryptSync(password, salt, 64).toString("hex")}`;
   try {
-    db.prepare("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'teacher', ?)")
-      .run(randomUUID(), email, name, passwordHash, new Date().toISOString());
+    await db.run("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'teacher', ?)",
+      randomUUID(), email, name, passwordHash, new Date().toISOString());
   } catch (error) {
     if (error instanceof Error && error.message.includes("UNIQUE constraint failed")) {
       throw new Error("Cette adresse e-mail possède déjà un compte. Aucun compte n’a été modifié.");

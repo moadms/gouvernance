@@ -17,7 +17,7 @@ const signupSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  if (!checkRateLimit(request, "signup", 4)) {
+  if (!(await checkRateLimit(request, "signup", 4))) {
     return NextResponse.json({ error: "Trop de tentatives. Réessaie dans une minute." }, { status: 429 });
   }
   const parsed = signupSchema.safeParse(await request.json().catch(() => null));
@@ -25,18 +25,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Vérifie ton nom, ton adresse e-mail et ton mot de passe (10 caractères minimum)." }, { status: 400 });
   }
   const { name, email, password } = parsed.data;
-  const db = getDb();
+  const db = await getDb();
   const id = randomUUID();
   try {
-    db.prepare("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'student', ?)")
-      .run(id, email.toLowerCase(), name, hashPassword(password), new Date().toISOString());
+    await db.run("INSERT INTO users(id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'student', ?)", id, email.toLowerCase(), name, hashPassword(password), new Date().toISOString());
   } catch (error) {
     if (error instanceof Error && error.message.includes("UNIQUE constraint failed")) {
       return NextResponse.json({ error: "Un compte utilise déjà cette adresse e-mail." }, { status: 409 });
     }
     throw error;
   }
-  const token = createSession(id);
+  const token = await createSession(id);
   const response = NextResponse.json({ user: { id, name, role: "student" } }, { status: 201 });
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

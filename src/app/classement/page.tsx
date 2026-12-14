@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db";
 export default async function LeaderboardPage() {
   const user = await currentUser();
   if (!user) redirect("/connexion");
-  const rows = getDb().prepare(`
+  const rows = await (await getDb()).all(`
     WITH ranked AS (
       SELECT user_id, score, max_score, created_at,
         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY score DESC, created_at ASC) AS best
@@ -16,7 +16,7 @@ export default async function LeaderboardPage() {
     )
     SELECT user_id AS userId, score, max_score AS maxScore, created_at AS createdAt
     FROM ranked WHERE best = 1 ORDER BY score DESC, created_at ASC LIMIT 50
-  `).all() as { userId: string; score: number; maxScore: number; createdAt: string }[];
+  `) as { userId: string; score: number; maxScore: number; createdAt: string }[];
   const ownRank = rows.findIndex((row) => row.userId === user.id) + 1;
   const alias = (id: string) => `Apprenant ${createHash("sha256").update(id).digest("hex").slice(0, 4).toUpperCase()}`;
   const podium = rows.slice(0, 3);

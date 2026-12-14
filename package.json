@@ -2,6 +2,9 @@
   "name": "gouvernance-academy",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,10 +15,12 @@
     "test:e2e": "playwright test",
     "test:watch": "vitest",
     "teacher:create": "tsx scripts/create-teacher.ts",
+    "db:setup": "tsx scripts/setup-database.mts",
     "benchmark": "node scripts/benchmark.mjs",
     "benchmark:live": "tsx scripts/benchmark-live.mts"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "exceljs": "^4.4.0",
     "fflate": "^0.8.2",
     "lucide-react": "^1.91.0",

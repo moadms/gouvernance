@@ -25,7 +25,7 @@ type QuizRouteContext = { params: Promise<{ quizKey: string }> };
 export async function GET(request: NextRequest, context: QuizRouteContext) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Connecte-toi pour accéder au questionnaire." }, { status: 401 });
-  if (!checkRateLimit(request, "quiz-read", 60, 60_000, user.id)) {
+  if (!(await checkRateLimit(request, "quiz-read", 60, 60_000, user.id))) {
     return NextResponse.json({ error: "Trop de questionnaires ouverts. Réessaie dans une minute." }, { status: 429 });
   }
   const { quizKey } = await context.params;
@@ -33,10 +33,9 @@ export async function GET(request: NextRequest, context: QuizRouteContext) {
   if (!quiz || quiz.questions.length === 0) return NextResponse.json({ error: "Questionnaire introuvable." }, { status: 404 });
   const attemptId = randomUUID();
   const now = new Date();
-  const db = getDb();
-  db.prepare("DELETE FROM quiz_drafts WHERE expires_at < ?").run(now.toISOString());
-  db.prepare("INSERT INTO quiz_drafts(id, user_id, quiz_key, questions_json, expires_at) VALUES (?, ?, ?, ?, ?)")
-    .run(attemptId, user.id, quiz.key, JSON.stringify(quiz.questions), new Date(now.getTime() + 86_400_000).toISOString());
+  const db = await getDb();
+  await db.run("DELETE FROM quiz_drafts WHERE expires_at < ?", now.toISOString());
+  await db.run("INSERT INTO quiz_drafts(id, user_id, quiz_key, questions_json, expires_at) VALUES (?, ?, ?, ?, ?)", attemptId, user.id, quiz.key, JSON.stringify(quiz.questions), new Date(now.getTime() + 86_400_000).toISOString());
   return NextResponse.json({
     attemptId,
     quizKey: quiz.key,
@@ -47,7 +46,7 @@ export async function GET(request: NextRequest, context: QuizRouteContext) {
 export async function POST(request: NextRequest, context: QuizRouteContext) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Connecte-toi pour envoyer tes réponses." }, { status: 401 });
-  if (!checkRateLimit(request, "quiz-submit", 12, 60_000, user.id)) {
+  if (!(await checkRateLimit(request, "quiz-submit", 12, 60_000, user.id))) {
     return NextResponse.json({ error: "Trop de tentatives. Réessaie dans une minute." }, { status: 429 });
   }
   const { quizKey } = await context.params;
@@ -57,50 +56,43 @@ export async function POST(request: NextRequest, context: QuizRouteContext) {
   if (!parsed.success) return NextResponse.json({ error: "Réponses invalides." }, { status: 400 });
   const { attemptId, answers } = parsed.data;
 
-  const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
+  const db = await getDb();
   try {
-    const previous = db.prepare("SELECT score, max_score, answers_json, created_at, questions_snapshot_json FROM attempts WHERE id = ? AND user_id = ? AND quiz_key = ?")
-      .get(attemptId, user.id, quiz.key) as { score: number; max_score: number; answers_json: string; created_at: string; questions_snapshot_json: string | null } | undefined;
-    if (previous) {
-      db.exec("COMMIT");
-      const previousAnswers = JSON.parse(previous.answers_json) as Record<string, string[]>;
-      return NextResponse.json({
-        score: previous.score,
-        maxScore: previous.max_score,
-        results: explainResults(previous.questions_snapshot_json ? JSON.parse(previous.questions_snapshot_json) as Question[] : makeLegacyQuiz(quiz.key), previousAnswers),
-        createdAt: previous.created_at,
-        user: publicUser(user),
-        duplicate: true,
-      });
-    }
+    return await db.write(async (tx) => {
+      const previous = await tx.get("SELECT score, max_score, answers_json, created_at, questions_snapshot_json FROM attempts WHERE id = ? AND user_id = ? AND quiz_key = ?", attemptId, user.id, quiz.key) as { score: number; max_score: number; answers_json: string; created_at: string; questions_snapshot_json: string | null } | undefined;
+      if (previous) {
+        const previousAnswers = JSON.parse(previous.answers_json) as Record<string, string[]>;
+        return NextResponse.json({
+          score: previous.score,
+          maxScore: previous.max_score,
+          results: explainResults(previous.questions_snapshot_json ? JSON.parse(previous.questions_snapshot_json) as Question[] : makeLegacyQuiz(quiz.key), previousAnswers),
+          createdAt: previous.created_at,
+          user: publicUser(user),
+          duplicate: true,
+        });
+      }
 
-    const draft = db.prepare("SELECT questions_json FROM quiz_drafts WHERE id = ? AND user_id = ? AND quiz_key = ? AND expires_at > ?")
-      .get(attemptId, user.id, quiz.key, new Date().toISOString()) as { questions_json: string } | undefined;
-    if (!draft && (parsed.data.edition === "v2" || db.prepare("SELECT 1 FROM quiz_drafts WHERE id = ?").get(attemptId))) {
-      db.exec("ROLLBACK");
-      return NextResponse.json({ error: "Cette tentative a expiré ou n'appartient pas à ton compte. Recharge la page." }, { status: 409 });
-    }
-    const frozenQuestions: Question[] = draft ? JSON.parse(draft.questions_json) : makeLegacyQuiz(quiz.key);
-    if (Object.keys(answers).some((id) => !frozenQuestions.some((question) => question.id === id))) {
-      db.exec("ROLLBACK");
-      return NextResponse.json({ error: "Cette tentative a expiré ou ne correspond pas au questionnaire. Recharge la page." }, { status: 409 });
-    }
-    const result = scoreAnswers(frozenQuestions, answers);
-    const createdAt = new Date().toISOString();
-    db.prepare("INSERT INTO attempts(id, user_id, quiz_key, score, max_score, answers_json, created_at, questions_snapshot_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(attemptId, user.id, quiz.key, result.score, result.maxScore, JSON.stringify(answers), createdAt, JSON.stringify(frozenQuestions));
-    db.prepare("DELETE FROM quiz_drafts WHERE id = ? AND user_id = ?").run(attemptId, user.id);
-    db.exec("COMMIT");
-    return NextResponse.json({
-      ...result,
-      results: explainResults(frozenQuestions, answers),
-      createdAt,
-      user: publicUser(user),
-      duplicate: false,
-    }, { status: 201 });
+      const draft = await tx.get("SELECT questions_json FROM quiz_drafts WHERE id = ? AND user_id = ? AND quiz_key = ? AND expires_at > ?", attemptId, user.id, quiz.key, new Date().toISOString()) as { questions_json: string } | undefined;
+      if (!draft && (parsed.data.edition === "v2" || await tx.get("SELECT 1 FROM quiz_drafts WHERE id = ?", attemptId))) {
+        return NextResponse.json({ error: "Cette tentative a expiré ou n'appartient pas à ton compte. Recharge la page." }, { status: 409 });
+      }
+      const frozenQuestions: Question[] = draft ? JSON.parse(draft.questions_json) : makeLegacyQuiz(quiz.key);
+      if (Object.keys(answers).some((id) => !frozenQuestions.some((question) => question.id === id))) {
+        return NextResponse.json({ error: "Cette tentative a expiré ou ne correspond pas au questionnaire. Recharge la page." }, { status: 409 });
+      }
+      const result = scoreAnswers(frozenQuestions, answers);
+      const createdAt = new Date().toISOString();
+      await tx.run("INSERT INTO attempts(id, user_id, quiz_key, score, max_score, answers_json, created_at, questions_snapshot_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", attemptId, user.id, quiz.key, result.score, result.maxScore, JSON.stringify(answers), createdAt, JSON.stringify(frozenQuestions));
+      await tx.run("DELETE FROM quiz_drafts WHERE id = ? AND user_id = ?", attemptId, user.id);
+      return NextResponse.json({
+        ...result,
+        results: explainResults(frozenQuestions, answers),
+        createdAt,
+        user: publicUser(user),
+        duplicate: false,
+      }, { status: 201 });
+    });
   } catch (error) {
-    db.exec("ROLLBACK");
     if (error instanceof Error && error.message.startsWith("Réponse invalide")) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
